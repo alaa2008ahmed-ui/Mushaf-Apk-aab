@@ -1197,10 +1197,12 @@ public class AutoSilentPlugin extends Plugin {
     public void getPendingShortcut(PluginCall call) {
         String target = MainActivity.pendingShortcut;
         long seq = MainActivity.pendingShortcutSeq;
+        boolean isColdStart = MainActivity.pendingShortcutIsColdStart;
         if (seq > 0 && seq <= MainActivity.lastConsumedShortcutSeq) {
             target = null;
         }
         MainActivity.pendingShortcut = null;
+        MainActivity.pendingShortcutIsColdStart = false;
         try {
             SharedPreferences prefs = getContext().getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
             if (target == null || target.isEmpty()) {
@@ -1210,11 +1212,13 @@ public class AutoSilentPlugin extends Plugin {
                 } else {
                     target = prefs.getString("pending_shortcut_target", null);
                     seq = storedSeq;
+                    isColdStart = !"false".equalsIgnoreCase(prefs.getString("pending_shortcut_is_cold", "true"));
                 }
             }
             prefs.edit()
                     .remove("pending_shortcut_target")
                     .remove("pending_shortcut_seq")
+                    .remove("pending_shortcut_is_cold")
                     .apply();
         } catch (Exception ignored) {}
 
@@ -1225,6 +1229,7 @@ public class AutoSilentPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("target", target != null ? target : "");
         ret.put("seq", seq);
+        ret.put("isColdStart", isColdStart);
         call.resolve(ret);
     }
 

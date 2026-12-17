@@ -12,7 +12,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -50,13 +49,6 @@ public class PrayerSinglePrayerWidgetProvider extends AppWidgetProvider {
             Intent.ACTION_TIME_CHANGED.equals(action) ||
             Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
             Intent.ACTION_DATE_CHANGED.equals(action)) {
-
-            if (ACTION_REFRESH_SINGLE.equals(action)) {
-                try {
-                    Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                    if (v != null) v.vibrate(30);
-                } catch (Exception ignored) {}
-            }
 
             updateAllWidgets(context);
         }

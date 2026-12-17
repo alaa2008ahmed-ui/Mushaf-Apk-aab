@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity {
     public static volatile String pendingShortcut = null;
     public static volatile long pendingShortcutSeq = 0L;
     public static volatile long lastConsumedShortcutSeq = 0L;
+    public static volatile boolean pendingShortcutIsColdStart = false;
     private static volatile boolean currentStatusBarIsDark = false;
     private static volatile int currentWindowBgColor = android.graphics.Color.WHITE;
     private static volatile Boolean lastAppliedStatusBarIsDark = null;
@@ -37,6 +38,7 @@ public class MainActivity extends BridgeActivity {
     private static volatile boolean hasAppliedBgColor = false;
     private static volatile int lastAppliedWindowHash = 0;
     private static volatile boolean splashFullscreenActive = false;
+    private boolean isColdCreateInProgress = false;
     private volatile float lastSafeTopCss = 0f;
     private volatile float lastSafeBottomCss = 0f;
     private volatile float appliedSafeTopCss = -1f;
@@ -68,25 +70,39 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AutoSilentPlugin.class);
 
+        lastAppliedStatusBarIsDark = null;
+        hasAppliedBgColor = false;
+        lastAppliedWindowHash = 0;
+        isColdCreateInProgress = true;
+
         Intent incomingIntent = getIntent();
         String coldTarget = extractShortcutTarget(incomingIntent);
         long coldSeq = 0L;
 
         if (coldTarget != null) {
-            splashFullscreenActive = false;
             coldSeq = nextShortcutSeq();
             pendingShortcut = coldTarget;
-            savePendingShortcutPrefs(coldTarget, coldSeq);
+            pendingShortcutIsColdStart = true;
+            savePendingShortcutPrefs(coldTarget, coldSeq, true);
         } else {
-            splashFullscreenActive = true;
-            try {
-                getWindow().setBackgroundDrawableResource(R.drawable.splash_screen);
-            } catch (Exception ignored) {}
-            applySplashFullscreenState(this, true);
+            clearPendingShortcutState(this, 0L);
         }
 
-        // Pass genuine incomingIntent to super.onCreate so Capacitor's bridge captures getLaunchUrl and deep links
-        super.onCreate(savedInstanceState);
+        // Always start in splash mode during onCreate (including cold widget launches) so
+        // window background stays @drawable/splash_screen, activity.setTranslucent(false) is
+        // never called before the WebView surface is ready, and startup shows splash first.
+        splashFullscreenActive = true;
+        try {
+            getWindow().setBackgroundDrawableResource(R.drawable.splash_screen);
+        } catch (Exception ignored) {}
+        applySplashFullscreenState(this, true);
+
+        // Pass genuine incomingIntent to super.onCreate so Capacitor's bridge captures getLaunchUrl
+        try {
+            super.onCreate(savedInstanceState);
+        } finally {
+            isColdCreateInProgress = false;
+        }
 
         // Sanitize Activity intent AFTER super.onCreate so resume from recents doesn't re-trigger it
         if (incomingIntent != null && isShortcutOrDeepLinkIntent(incomingIntent)) {
@@ -107,11 +123,7 @@ public class MainActivity extends BridgeActivity {
             "window_bg_color_int",
             currentStatusBarIsDark ? android.graphics.Color.BLACK : android.graphics.Color.WHITE
         );
-        if (splashFullscreenActive) {
-            applySplashFullscreenState(this, true);
-        } else {
-            applySplashFullscreenState(this, false);
-        }
+        applySplashFullscreenState(this, splashFullscreenActive);
         AutoSilentPlugin.applyAppLocale(this, appLang);
         
         createAdhanNotificationChannels("ar".equalsIgnoreCase(notifLang));
@@ -170,9 +182,9 @@ public class MainActivity extends BridgeActivity {
             if (coldTarget != null) {
                 final String targetToDispatch = coldTarget;
                 final long seqToDispatch = coldSeq;
-                long[] delays = new long[]{ 300, 700, 1200, 2000, 3200 };
+                long[] delays = new long[]{ 150, 400, 800, 1400, 2200, 3200 };
                 for (long delay : delays) {
-                    this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch), delay);
+                    this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch, true), delay);
                 }
             }
         }
@@ -504,7 +516,6 @@ public class MainActivity extends BridgeActivity {
         super.onStart();
         try {
             IntentFilter filter = new IntentFilter();
-            filter.addAction(Intent.ACTION_TIME_TICK);
             filter.addAction(Intent.ACTION_SCREEN_ON);
             registerReceiver(timeTickReceiver, filter);
         } catch (Exception ignored) {}
@@ -618,6 +629,16 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onNewIntent(Intent intent) {
+        if (isColdCreateInProgress) {
+            // BridgeActivity.load() calls onNewIntent(getIntent()) synchronously during onCreate().
+            // Pass a sanitized intent without ACTION_VIEW URI so AppPlugin does not retain an
+            // appUrlOpen event that would bypass the startup splash on cold launch.
+            Intent sanitizedColdIntent = intent != null ? new Intent(intent) : new Intent();
+            clearShortcutFromIntent(sanitizedColdIntent);
+            super.onNewIntent(sanitizedColdIntent);
+            return;
+        }
+
         if (intent != null && intent.getBooleanExtra("stop_adhan_audio", false)) {
             AdhanPlaybackService.stopIfPlaying(this, false);
         }
@@ -627,7 +648,8 @@ public class MainActivity extends BridgeActivity {
         if (warmTarget != null) {
             warmSeq = nextShortcutSeq();
             pendingShortcut = warmTarget;
-            savePendingShortcutPrefs(warmTarget, warmSeq);
+            pendingShortcutIsColdStart = false;
+            savePendingShortcutPrefs(warmTarget, warmSeq, false);
         }
 
         // Pass genuine intent to super.onNewIntent so Capacitor's AppPlugin fires appUrlOpen!
@@ -640,23 +662,27 @@ public class MainActivity extends BridgeActivity {
         }
 
         if (warmTarget != null) {
+            if (splashFullscreenActive) {
+                setSplashFullscreen(this, false);
+            }
             final String targetToDispatch = warmTarget;
             final long seqToDispatch = warmSeq;
-            dispatchShortcutToWebView(targetToDispatch, seqToDispatch);
+            dispatchShortcutToWebView(targetToDispatch, seqToDispatch, false);
             if (this.bridge != null && this.bridge.getWebView() != null) {
-                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch), 80);
-                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch), 250);
-                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch), 600);
+                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch, false), 80);
+                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch, false), 250);
+                this.bridge.getWebView().postDelayed(() -> dispatchShortcutToWebView(targetToDispatch, seqToDispatch, false), 600);
             }
         }
     }
 
-    private void savePendingShortcutPrefs(String target, long seq) {
+    private void savePendingShortcutPrefs(String target, long seq, boolean isColdStart) {
         try {
             android.content.SharedPreferences prefs = getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
             prefs.edit()
                     .putString("pending_shortcut_target", target)
                     .putLong("pending_shortcut_seq", seq)
+                    .putString("pending_shortcut_is_cold", isColdStart ? "true" : "false")
                     .apply();
         } catch (Exception ignored) {}
     }
@@ -667,6 +693,7 @@ public class MainActivity extends BridgeActivity {
         }
         if (consumedSeq <= 0 || pendingShortcutSeq <= consumedSeq) {
             pendingShortcut = null;
+            pendingShortcutIsColdStart = false;
         }
         if (context != null) {
             try {
@@ -674,6 +701,7 @@ public class MainActivity extends BridgeActivity {
                 prefs.edit()
                         .remove("pending_shortcut_target")
                         .remove("pending_shortcut_seq")
+                        .remove("pending_shortcut_is_cold")
                         .apply();
             } catch (Exception ignored) {}
         }
@@ -706,7 +734,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
     }
 
-    private void dispatchShortcutToWebView(final String target, final long seq) {
+    private void dispatchShortcutToWebView(final String target, final long seq, final boolean isColdStart) {
         if (target == null || target.isEmpty()) return;
         if (seq > 0 && seq <= lastConsumedShortcutSeq) return;
 
@@ -714,12 +742,17 @@ public class MainActivity extends BridgeActivity {
         final String js = "(function() {" +
                 "  var t = '" + safeTarget + "';" +
                 "  var s = " + seq + ";" +
+                "  var c = " + (isColdStart ? "true" : "false") + ";" +
                 "  if (typeof window.handleNativeShortcut === 'function') {" +
-                "    return window.handleNativeShortcut(t, s);" +
+                "    return window.handleNativeShortcut(t, s, c);" +
                 "  } else {" +
-                "    window.__pendingShortcut = { target: t, seq: s };" +
-                "    try { localStorage.setItem('pending_shortcut_target', t); localStorage.setItem('pending_shortcut_seq', String(s)); } catch(e){}" +
-                "    window.dispatchEvent(new CustomEvent('nativeShortcutTriggered', { detail: { target: t, seq: s } }));" +
+                "    window.__pendingShortcut = { target: t, seq: s, coldStart: c };" +
+                "    try {" +
+                "      localStorage.setItem('pending_shortcut_target', t);" +
+                "      localStorage.setItem('pending_shortcut_seq', String(s));" +
+                "      localStorage.setItem('pending_shortcut_is_cold', c ? 'true' : 'false');" +
+                "    } catch(e){}" +
+                "    window.dispatchEvent(new CustomEvent('nativeShortcutTriggered', { detail: { target: t, seq: s, coldStart: c } }));" +
                 "    return 'queued';" +
                 "  }" +
                 "})();";
@@ -858,7 +891,9 @@ public class MainActivity extends BridgeActivity {
                 "persistent_prayer_channel_v3",
                 "persistent_prayer_channel_v4",
                 "prayer_alerts_summary_channel_v1",
+                "prayer_alerts_summary_channel_v2",
                 "general_alerts_summary_channel_v1",
+                "general_alerts_summary_channel_v2",
                 "athkar_channel_v4_silent",
                 "adhan_v5_silent",
                 "iqama_v4_silent_channel",

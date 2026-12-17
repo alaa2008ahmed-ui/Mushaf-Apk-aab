@@ -33,8 +33,10 @@
                 var isTourPreview = searchStr.indexOf('tourpreview=1') !== -1;
                 var rawUrl = (window.location.href + ' ' + window.location.hash + ' ' + window.location.search).toLowerCase();
                 var hasUrlShortcut = rawUrl.indexOf('quran') !== -1 || rawUrl.indexOf('prayer') !== -1 || rawUrl.indexOf('salah') !== -1 || rawUrl.indexOf('qibla') !== -1 || rawUrl.indexOf('seerah') !== -1 || rawUrl.indexOf('hisn') !== -1 || rawUrl.indexOf('azkar') !== -1;
+                var isNativeShell = window.location.protocol === 'file:' || window.location.protocol === 'cdv:' || Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+                var storedIsCold = localStorage.getItem('pending_shortcut_is_cold') === 'true';
                 var hasStoredShortcut = Boolean(localStorage.getItem('pending_shortcut_target'));
-                var skipSplash = isTourPreview || hasUrlShortcut || hasStoredShortcut;
+                var skipSplash = isTourPreview || hasUrlShortcut || (!isNativeShell && hasStoredShortcut && !storedIsCold);
                 window.__SKIP_BOOT_SPLASH__ = skipSplash;
 
                 if (!skipSplash) {
@@ -67,7 +69,6 @@
                     document.documentElement.style.setProperty('--app-splash-bg', splashBg);
                     document.documentElement.classList.add('splash-fullscreen-active', 'splash-theme-' + splashKey);
 
-                    var isNativeShell = window.location.protocol === 'file:' || window.location.protocol === 'cdv:' || Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
                     if (isNativeShell) {
                         document.documentElement.classList.add('splash-native-transparent');
                         document.documentElement.style.backgroundColor = 'transparent';

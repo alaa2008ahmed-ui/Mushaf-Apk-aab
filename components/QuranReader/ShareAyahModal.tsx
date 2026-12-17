@@ -177,6 +177,11 @@ const ShareAyahModal: React.FC<ShareAyahModalProps> = ({
     );
     const [isSharing, setIsSharing] = useState(false);
     const [isCopying, setIsCopying] = useState(false);
+    const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+    const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+    const [previewAyahNumber, setPreviewAyahNumber] = useState<number | null>(null);
+    const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+    const previewRunIdRef = useRef(0);
     const [explanationData, setExplanationData] = useState<any>(null);
     const [explanationReady, setExplanationReady] = useState(() => isMushafLikeMode);
     const [appSettings, setAppSettings] = useState<any>(null);
@@ -754,8 +759,165 @@ const ShareAyahModal: React.FC<ShareAyahModalProps> = ({
     const currentPageChunk = pageChunks[safePageIndex] || pageChunks[0];
     const userRatio = (fontSize || 20) / 20;
 
+    const resolveAudioReader = () => {
+        const reader = propSettings?.reader || appSettings?.reader || 'Alafasy_128kbps';
+        const readerMap: Record<string, string> = {
+            'ar.alafasy': 'Alafasy_128kbps',
+            'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+            'ar.abdulbasitmujawwad': 'Abdul_Basit_Mujawwad_128kbps',
+            'ar.abdullahbasfar': 'Abdullah_Basfar_192kbps',
+            'ar.abdurrahmaansudais': 'Abdurrahmaan_As-Sudais_192kbps',
+            'ar.hudhaify': 'Hudhaify_128kbps',
+            'ar.minshawi': 'Minshawy_Murattal_128kbps',
+            'ar.minshawimujawwad': 'Minshawy_Mujawwad_64kbps',
+            'ar.husary': 'Husary_128kbps',
+            'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
+            'https://server11.mp3quran.net/shatri': 'Abu_Bakr_Ash-Shaatree_128kbps',
+            'https://server10.mp3quran.net/ajm': 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
+            'https://server6.mp3quran.net/akdr': 'Ibrahim_Akhdar_32kbps',
+            'https://server6.mp3quran.net/kurdi': 'Raad_Al_Kurdi_128kbps',
+            'https://server7.mp3quran.net/s_gmd': 'Ghamadi_40kbps',
+            'https://server7.mp3quran.net/shur': 'Saood_ash-Shuraym_128kbps',
+            'https://server6.mp3quran.net/shl': 'Sahl_Yassin_128kbps',
+            'https://server8.mp3quran.net/bu_khtr': 'Salaah_AbdulRahman_Bukhatir_128kbps',
+            'https://server8.mp3quran.net/basit': 'Abdul_Basit_Murattal_192kbps',
+            'https://server11.mp3quran.net/sds': 'Abdurrahmaan_As-Sudais_192kbps',
+            'https://server12.mp3quran.net/kyat': 'Abdullah_Khayat_128kbps',
+            'https://server8.mp3quran.net/mtrod': 'Abdullah_Matroud_128kbps',
+            'https://server9.mp3quran.net/hthfi': 'Hudhaify_128kbps',
+            'https://server8.mp3quran.net/frs_a': 'Fares_Abbad_64kbps',
+            'https://server12.mp3quran.net/maher': 'MaherAlMuaiqly128kbps',
+            'https://server10.mp3quran.net/minsh': 'Minshawy_Murattal_128kbps',
+            'https://server12.mp3quran.net/tblawi': 'Mohammad_al_Tablaway_128kbps',
+            'https://server13.mp3quran.net/husr': 'Husary_128kbps',
+            'https://server8.mp3quran.net/bna': 'Mahmoud_Ali_Al_Banna_32kbps',
+            'https://server8.mp3quran.net/afs': 'Alafasy_128kbps',
+            'https://server8.mp3quran.net/mustafa': 'Mustafa_Ismail_48kbps',
+            'https://server6.mp3quran.net/qtm': 'Nasser_Alqatami_128kbps',
+            'https://server11.mp3quran.net/yasser': 'Yasser_Ad-Dussary_128kbps',
+        };
+        return readerMap[reader] || reader;
+    };
+
+    const getAyahAudioUrl = (audioReader: string, s: number, a: number) => {
+        const sStr = String(s).padStart(3, '0');
+        const aStr = String(a).padStart(3, '0');
+        let audioUrl = `https://everyayah.com/data/${audioReader}/${sStr}${aStr}.mp3`;
+        if (/^[a-z]{2,3}\./.test(audioReader)) {
+            const globalAyahNum = quranData?.surahs[s - 1]?.ayahs[a - 1]?.number;
+            if (globalAyahNum) {
+                audioUrl = `https://cdn.islamic.network/quran/audio/128/${audioReader}/${globalAyahNum}.mp3`;
+            }
+        }
+        return audioUrl;
+    };
+
+    const stopAudioPreview = () => {
+        previewRunIdRef.current += 1;
+        if (previewAudioRef.current) {
+            try {
+                previewAudioRef.current.pause();
+                previewAudioRef.current.removeAttribute('src');
+                previewAudioRef.current.load();
+            } catch {}
+            previewAudioRef.current = null;
+        }
+        setIsPreviewPlaying(false);
+        setIsPreviewLoading(false);
+        setPreviewAyahNumber(null);
+    };
+
+    useEffect(() => {
+        if (!isOpen || shareType !== 'audio') {
+            stopAudioPreview();
+        }
+    }, [isOpen, shareType, currentAyah.s, fromAyah, toAyah]);
+
+    useEffect(() => {
+        return () => {
+            stopAudioPreview();
+        };
+    }, []);
+
+    const handleToggleAudioPreview = () => {
+        if (isPreviewPlaying || isPreviewLoading) {
+            stopAudioPreview();
+            return;
+        }
+
+        const audioReader = resolveAudioReader();
+        const start = Math.min(fromAyah, toAyah);
+        const end = Math.max(fromAyah, toAyah);
+        const queue: { a: number; url: string }[] = [];
+        for (let a = start; a <= end; a++) {
+            queue.push({ a, url: getAyahAudioUrl(audioReader, currentAyah.s, a) });
+        }
+        if (queue.length === 0) return;
+
+        const runId = ++previewRunIdRef.current;
+        setIsPreviewLoading(true);
+        setIsPreviewPlaying(false);
+        setPreviewAyahNumber(queue[0].a);
+
+        const playAt = (index: number) => {
+            if (previewRunIdRef.current !== runId || index >= queue.length) {
+                if (previewRunIdRef.current === runId) {
+                    stopAudioPreview();
+                }
+                return;
+            }
+
+            const item = queue[index];
+            setPreviewAyahNumber(item.a);
+            const audio = new Audio(item.url);
+            audio.preload = 'auto';
+            previewAudioRef.current = audio;
+
+            audio.onplaying = () => {
+                if (previewRunIdRef.current !== runId) return;
+                setIsPreviewLoading(false);
+                setIsPreviewPlaying(true);
+                setPreviewAyahNumber(item.a);
+            };
+
+            audio.onended = () => {
+                if (previewRunIdRef.current !== runId) return;
+                if (index + 1 < queue.length) {
+                    playAt(index + 1);
+                } else {
+                    stopAudioPreview();
+                }
+            };
+
+            audio.onerror = () => {
+                if (previewRunIdRef.current !== runId) return;
+                stopAudioPreview();
+                showToast?.(
+                    isEn
+                        ? 'Unable to play audio preview. Please check your connection.'
+                        : 'تعذر تشغيل معاينة الصوت، يرجى التحقق من الاتصال'
+                );
+            };
+
+            audio.play().catch((err) => {
+                if (previewRunIdRef.current !== runId) return;
+                if (err?.name !== 'AbortError') {
+                    stopAudioPreview();
+                    showToast?.(
+                        isEn
+                            ? 'Unable to play audio preview. Please check your connection.'
+                            : 'تعذر تشغيل معاينة الصوت، يرجى التحقق من الاتصال'
+                    );
+                }
+            });
+        };
+
+        playAt(0);
+    };
+
     const handleShare = async (shareMode: 'all' | 'current' = 'all') => {
         if (isSharing) return;
+        stopAudioPreview();
         setIsSharing(true);
 
         let shareText = `${surahInfo}\nآيات من القرآن الكريم . بواسطة : Ahmed&Laila`;
@@ -981,43 +1143,7 @@ const ShareAyahModal: React.FC<ShareAyahModalProps> = ({
                     }
                 }
             } else if (shareType === 'audio') {
-                const reader = propSettings?.reader || appSettings?.reader || 'Alafasy_128kbps';
-                const readerMap: Record<string, string> = {
-                    'ar.alafasy': 'Alafasy_128kbps',
-                    'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
-                    'ar.abdulbasitmujawwad': 'Abdul_Basit_Mujawwad_128kbps',
-                    'ar.abdullahbasfar': 'Abdullah_Basfar_192kbps',
-                    'ar.abdurrahmaansudais': 'Abdurrahmaan_As-Sudais_192kbps',
-                    'ar.hudhaify': 'Hudhaify_128kbps',
-                    'ar.minshawi': 'Minshawy_Murattal_128kbps',
-                    'ar.minshawimujawwad': 'Minshawy_Mujawwad_64kbps',
-                    'ar.husary': 'Husary_128kbps',
-                    'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
-                    'https://server11.mp3quran.net/shatri': 'Abu_Bakr_Ash-Shaatree_128kbps',
-                    'https://server10.mp3quran.net/ajm': 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
-                    'https://server6.mp3quran.net/akdr': 'Ibrahim_Akhdar_32kbps',
-                    'https://server6.mp3quran.net/kurdi': 'Raad_Al_Kurdi_128kbps',
-                    'https://server7.mp3quran.net/s_gmd': 'Ghamadi_40kbps',
-                    'https://server7.mp3quran.net/shur': 'Saood_ash-Shuraym_128kbps',
-                    'https://server6.mp3quran.net/shl': 'Sahl_Yassin_128kbps',
-                    'https://server8.mp3quran.net/bu_khtr': 'Salaah_AbdulRahman_Bukhatir_128kbps',
-                    'https://server8.mp3quran.net/basit': 'Abdul_Basit_Murattal_192kbps',
-                    'https://server11.mp3quran.net/sds': 'Abdurrahmaan_As-Sudais_192kbps',
-                    'https://server12.mp3quran.net/kyat': 'Abdullah_Khayat_128kbps',
-                    'https://server8.mp3quran.net/mtrod': 'Abdullah_Matroud_128kbps',
-                    'https://server9.mp3quran.net/hthfi': 'Hudhaify_128kbps',
-                    'https://server8.mp3quran.net/frs_a': 'Fares_Abbad_64kbps',
-                    'https://server12.mp3quran.net/maher': 'MaherAlMuaiqly128kbps',
-                    'https://server10.mp3quran.net/minsh': 'Minshawy_Murattal_128kbps',
-                    'https://server12.mp3quran.net/tblawi': 'Mohammad_al_Tablaway_128kbps',
-                    'https://server13.mp3quran.net/husr': 'Husary_128kbps',
-                    'https://server8.mp3quran.net/bna': 'Mahmoud_Ali_Al_Banna_32kbps',
-                    'https://server8.mp3quran.net/afs': 'Alafasy_128kbps',
-                    'https://server8.mp3quran.net/mustafa': 'Mustafa_Ismail_48kbps',
-                    'https://server6.mp3quran.net/qtm': 'Nasser_Alqatami_128kbps',
-                    'https://server11.mp3quran.net/yasser': 'Yasser_Ad-Dussary_128kbps'
-                };
-                const audioReader = readerMap[reader] || reader;
+                const audioReader = resolveAudioReader();
 
                 const start = Math.min(fromAyah, toAyah);
                 const end = Math.max(fromAyah, toAyah);
@@ -1469,6 +1595,10 @@ const ShareAyahModal: React.FC<ShareAyahModalProps> = ({
                                     getSurahName={getSurahName}
                                     isEn={isEn}
                                     palette={palette}
+                                    isPreviewPlaying={isPreviewPlaying}
+                                    isPreviewLoading={isPreviewLoading}
+                                    previewAyahNumber={previewAyahNumber}
+                                    onToggleAudioPreview={handleToggleAudioPreview}
                                 />
                             )}
                         </div>

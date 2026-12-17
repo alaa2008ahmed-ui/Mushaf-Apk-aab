@@ -912,8 +912,9 @@ export const ModernHomeView: React.FC<ModernHomeViewProps> = ({
   ], [isEn, isPageSeen]);
 
   const displayedServices = useMemo(() => {
-    if (activeTab === 'all') return allServices;
-    return allServices.filter(s => s.category === activeTab);
+    const visibleInAppsCard = allServices.filter(s => s.id !== 'quran-landscape');
+    if (activeTab === 'all') return visibleInAppsCard;
+    return visibleInAppsCard.filter(s => s.category === activeTab);
   }, [allServices, activeTab]);
 
   const favoriteAppIds = useFavoriteApps(10);

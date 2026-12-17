@@ -20,12 +20,12 @@ public class AlertsGroupHelper {
     // Card 2: Prayer Notifications Group (Adhan, Pre-Adhan, Iqama, Auto-Silent, Night)
     public static final String PRAYER_GROUP_KEY = "com.AhmedLaila.Quran.PRAYER_ALERTS_CARD";
     public static final int PRAYER_SUMMARY_ID = 8980;
-    public static final String PRAYER_SUMMARY_CHANNEL_ID = "prayer_alerts_summary_channel_v2";
+    public static final String PRAYER_SUMMARY_CHANNEL_ID = "prayer_alerts_summary_channel_v3";
 
     // Card 3: General App Alerts Group (Wird, Adhkar, Habits, Duas, Occasions)
     public static final String GENERAL_GROUP_KEY = "com.AhmedLaila.Quran.GENERAL_ALERTS_CARD";
     public static final int GENERAL_SUMMARY_ID = 8990;
-    public static final String GENERAL_SUMMARY_CHANNEL_ID = "general_alerts_summary_channel_v2";
+    public static final String GENERAL_SUMMARY_CHANNEL_ID = "general_alerts_summary_channel_v3";
 
     // Legacy fallback constant for backwards compatibility
     public static final String GROUP_KEY = GENERAL_GROUP_KEY;
@@ -103,15 +103,19 @@ public class AlertsGroupHelper {
             // Whenever at least 1 prayer alert is active, maintain Card 2 so Android groups all prayer alerts here
             if (activePrayerCount >= 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        nm.deleteNotificationChannel("prayer_alerts_summary_channel_v2");
+                    } catch (Exception ignored) {}
                     NotificationChannel prayerChan = nm.getNotificationChannel(PRAYER_SUMMARY_CHANNEL_ID);
                     if (prayerChan == null) {
                         prayerChan = new NotificationChannel(
                             PRAYER_SUMMARY_CHANNEL_ID,
                             isArabic ? "تنبيهات مواقيت الصلاة والأذان" : "Prayer Times & Adhan Alerts",
-                            NotificationManager.IMPORTANCE_HIGH
+                            NotificationManager.IMPORTANCE_LOW
                         );
                         prayerChan.setShowBadge(false); // Summary cards must not affect app icon badge
-                        prayerChan.enableVibration(true);
+                        prayerChan.enableVibration(false);
+                        prayerChan.setSound(null, null);
                         nm.createNotificationChannel(prayerChan);
                     }
                 }
@@ -152,7 +156,8 @@ public class AlertsGroupHelper {
                     .setNumber(0)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setSilent(true)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setContentIntent(prayerPi);
 
                 nm.notify(PRAYER_SUMMARY_ID, prayerSummary.build());
@@ -164,15 +169,19 @@ public class AlertsGroupHelper {
             // Whenever at least 1 general alert is active, maintain Card 3 so Wird, Adhkar, Habits group here
             if (activeGeneralCount >= 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        nm.deleteNotificationChannel("general_alerts_summary_channel_v2");
+                    } catch (Exception ignored) {}
                     NotificationChannel generalChan = nm.getNotificationChannel(GENERAL_SUMMARY_CHANNEL_ID);
                     if (generalChan == null) {
                         generalChan = new NotificationChannel(
                             GENERAL_SUMMARY_CHANNEL_ID,
                             isArabic ? "الأذكار والورد القرآني" : "Adhkar & Daily Wird",
-                            NotificationManager.IMPORTANCE_HIGH
+                            NotificationManager.IMPORTANCE_LOW
                         );
                         generalChan.setShowBadge(false); // Summary cards must not affect app icon badge
-                        generalChan.enableVibration(true);
+                        generalChan.enableVibration(false);
+                        generalChan.setSound(null, null);
                         nm.createNotificationChannel(generalChan);
                     }
                 }
@@ -213,7 +222,8 @@ public class AlertsGroupHelper {
                     .setNumber(0)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setSilent(true)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setContentIntent(generalPi);
 
                 nm.notify(GENERAL_SUMMARY_ID, generalSummary.build());

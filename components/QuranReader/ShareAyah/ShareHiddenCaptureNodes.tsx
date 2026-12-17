@@ -536,10 +536,10 @@ const HiddenCaptureChunk: React.FC<HiddenCaptureChunkProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
-                                fontFamily: 'var(--font-lateef), serif',
+                                fontFamily: isEn ? 'var(--font-lateef), serif' : "var(--font-cairo), 'Cairo', sans-serif",
                                 color: selectedBg.brandColor || selectedBg.accent,
                                 textShadow: secondaryTextShadow,
-                                fontSize: `${Math.round(50 * photoFooterScale)}px`,
+                                fontSize: `${Math.round((isEn ? 50 : 38) * photoFooterScale)}px`,
                                 fontWeight: 700,
                                 lineHeight: 1.25,
                                 textAlign: 'center',
@@ -547,7 +547,7 @@ const HiddenCaptureChunk: React.FC<HiddenCaptureChunkProps> = ({
                             }}
                             dir={isEn ? 'ltr' : 'rtl'}
                         >
-                            {isEn ? 'Mushaf Ahmed & Laila' : 'Ahmed&Laila'}
+                            {isEn ? 'Mushaf ahmed & Laila' : 'مصحف أحمد وليلى'}
                         </a>
                         {customText ? (
                             <span

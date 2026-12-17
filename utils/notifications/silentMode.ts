@@ -79,7 +79,7 @@ interface AutoSilentPluginInterface {
   setQuranPlaybackActive?(options: { active: boolean; title?: string; subtitle?: string; isArabic?: boolean }): Promise<{ success: boolean; active: boolean }>;
   setAppLanguage?(options: { language: string }): Promise<{ success: boolean; language: string }>;
   setNotificationLanguage?(options: { language: string }): Promise<{ success: boolean; language: string }>;
-  getPendingShortcut?(): Promise<{ target?: string; seq?: number }>;
+  getPendingShortcut?(): Promise<{ target?: string; seq?: number; isColdStart?: boolean }>;
   markShortcutConsumed?(options: { seq: number }): Promise<{ success: boolean }>;
   setStatusBarStyle?(options: { isDark: boolean; bgColor?: string }): Promise<{ success: boolean; isDark: boolean }>;
   setSplashFullscreen?(options: { fullscreen: boolean }): Promise<{ success: boolean; fullscreen: boolean }>;
@@ -423,6 +423,7 @@ export const setNativeNotificationLanguage = async (language: 'ar' | 'en' | null
 export interface PendingShortcutResult {
   target: string;
   seq: number;
+  isColdStart: boolean;
 }
 
 /**
@@ -437,6 +438,7 @@ export const getPendingShortcutInfo = async (): Promise<PendingShortcutResult | 
         return {
           target: res.target.trim(),
           seq: typeof res.seq === 'number' ? res.seq : 0,
+          isColdStart: Boolean(res.isColdStart),
         };
       }
     }

@@ -327,8 +327,6 @@ export const PrayerTimesProvider = ({ children }: { children: ReactNode }) => {
 
     // Next Prayer Countdown & Live Foreground Alert Engine
     useEffect(() => {
-        let lastWidgetUpdateMinute = -1;
-
         const timer = setInterval(() => {
             const next = findNextPrayer(times, config, isEn);
             setNextPrayer(prev => {
@@ -356,11 +354,6 @@ export const PrayerTimesProvider = ({ children }: { children: ReactNode }) => {
                     const countdownStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
                     countdownRef.current = countdownStr;
                     setCountdown(prev => (prev === countdownStr ? prev : countdownStr));
-
-                    if (m !== lastWidgetUpdateMinute) {
-                        lastWidgetUpdateMinute = m;
-                        updateWidget(times, dates, next, countdownStr);
-                    }
                 } else {
                     countdownRef.current = '00:00:00';
                     setCountdown(prev => (prev === '00:00:00' ? prev : '00:00:00'));

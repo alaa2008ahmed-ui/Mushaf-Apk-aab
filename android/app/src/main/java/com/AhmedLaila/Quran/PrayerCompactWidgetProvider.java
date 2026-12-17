@@ -12,7 +12,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -49,13 +48,6 @@ public class PrayerCompactWidgetProvider extends AppWidgetProvider {
             Intent.ACTION_TIME_CHANGED.equals(action) ||
             Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
             Intent.ACTION_DATE_CHANGED.equals(action)) {
-
-            if (ACTION_REFRESH_COMPACT.equals(action)) {
-                try {
-                    Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                    if (v != null) v.vibrate(35);
-                } catch (Exception ignored) {}
-            }
 
             updateAllWidgets(context);
         }
@@ -113,28 +105,7 @@ public class PrayerCompactWidgetProvider extends AppWidgetProvider {
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
 
-        // Click Deep Links
-        Intent homeIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://home"));
-        homeIntent.setClass(context, MainActivity.class);
-        homeIntent.putExtra("shortcut_target", "home");
-        homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent homePending = PendingIntent.getActivity(
-                context, 200, homeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.widget_root, homePending);
-        views.setOnClickPendingIntent(R.id.widget_app_icon, homePending);
-
-        Intent calIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://calendar"));
-        calIntent.setClass(context, MainActivity.class);
-        calIntent.putExtra("shortcut_target", "calendar");
-        calIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent calPending = PendingIntent.getActivity(
-                context, 201, calIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.compact_date_container, calPending);
-
+        // Click Deep Links: Tapping any part of the Compact Prayer Widget opens Prayer Times
         Intent prayerIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://prayer-times"));
         prayerIntent.setClass(context, MainActivity.class);
         prayerIntent.putExtra("shortcut_target", "prayer-times");
@@ -143,7 +114,12 @@ public class PrayerCompactWidgetProvider extends AppWidgetProvider {
                 context, 202, prayerIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+        views.setOnClickPendingIntent(R.id.widget_root, prayerPending);
+        views.setOnClickPendingIntent(R.id.widget_app_icon, prayerPending);
+        views.setOnClickPendingIntent(R.id.compact_date_container, prayerPending);
         views.setOnClickPendingIntent(R.id.compact_cards_row, prayerPending);
+        views.setOnClickPendingIntent(R.id.compact_prev_card, prayerPending);
+        views.setOnClickPendingIntent(R.id.compact_next_card, prayerPending);
         views.setOnClickPendingIntent(R.id.compact_countdown_card, prayerPending);
 
         Intent refreshIntent = new Intent(context, PrayerCompactWidgetProvider.class);

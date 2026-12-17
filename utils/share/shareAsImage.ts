@@ -1188,15 +1188,15 @@ export async function renderCardToPureCanvas(options: ShareOptions): Promise<HTM
     drawIslamicStar(ctx, width / 2, footerStartY, 11, 5.5, 8, typoTheme.footerStarFill, typoTheme.footerStarStroke, 1);
 
     const brandName = isEn 
-        ? 'Mushaf Ahmed & Laila' 
-        : 'Ahmed&Laila';
+        ? 'Mushaf ahmed & Laila' 
+        : 'مصحف أحمد وليلى';
 
     const brandSubtitle = isEn
         ? 'Holy Quran & Daily Remembrance'
         : 'تلاوة وتدبر وسيرة نبوية';
 
     ctx.save();
-    ctx.font = isEn ? `bold 32px ${fontFamily}` : `700 40px 'Amiri', 'Traditional Arabic', serif`;
+    ctx.font = isEn ? `bold 32px ${fontFamily}` : `700 34px 'Cairo', sans-serif`;
     ctx.fillStyle = typoTheme.brandColor;
     ctx.textAlign = 'center';
     ctx.shadowColor = typoTheme.brandShadow;
@@ -1269,12 +1269,12 @@ export const shareAsImage = async ({ text, title, source, category, theme, isEn:
             throw new Error('Failed to generate image data');
         }
 
-        const shareTitle = title || (isEn ? 'Mushaf Ahmed & Laila' : 'Ahmed&Laila');
+        const shareTitle = title || (isEn ? 'Mushaf ahmed & Laila' : 'مصحف أحمد وليلى');
         const shareDialogTitle = isEn ? 'Share Image via' : 'مشاركة البطاقة كصورة عبر';
         const shareFileName = isEn ? `ahmed_layla_card_${Date.now()}.jpg` : `mus-share_${Date.now()}.jpg`;
         const shareText = isEn 
-            ? `${shareTitle}\nMushaf Ahmed & Laila • Holy Quran & Daily Remembrance`
-            : `${shareTitle}\nAhmed&Laila • تلاوة وتدبر وسيرة نبوية`;
+            ? `${shareTitle}\nMushaf ahmed & Laila • Holy Quran & Daily Remembrance`
+            : `${shareTitle}\nمصحف أحمد وليلى • تلاوة وتدبر وسيرة نبوية`;
 
         // Share via Native Device Sheet or Web Share
         if (Capacitor.isNativePlatform()) {

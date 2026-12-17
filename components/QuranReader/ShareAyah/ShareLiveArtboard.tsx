@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Minus, Plus, Volume2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, Volume2 } from 'lucide-react';
 import { toArabic } from '../constants';
 import { renderTajweedTextHtml } from '../MushafPage';
 import { QuranPageDesignPalette, isQuranPageShareDesignId } from '../../../utils/share/shareCardDesignsQuran';
@@ -837,17 +837,17 @@ export const ShareLiveArtboard: React.FC<ShareLiveArtboardProps> = ({
                                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
                                     <span
                                         style={{
-                                            fontFamily: 'var(--font-lateef), serif',
+                                            fontFamily: isEn ? 'var(--font-lateef), serif' : "var(--font-cairo), 'Cairo', sans-serif",
                                             color: selectedBg.brandColor || selectedBg.accent,
                                             textShadow: secondaryTextShadow,
-                                            fontSize: `${Math.round(16.5 * photoFooterScale * 10) / 10}px`,
+                                            fontSize: `${Math.round((isEn ? 16.5 : 13) * photoFooterScale * 10) / 10}px`,
                                             fontWeight: 700,
                                             lineHeight: 1.25,
                                             textAlign: 'center',
                                         }}
                                         dir={isEn ? 'ltr' : 'rtl'}
                                     >
-                                        {isEn ? 'Mushaf Ahmed & Laila' : 'Ahmed&Laila'}
+                                        {isEn ? 'Mushaf ahmed & Laila' : 'مصحف أحمد وليلى'}
                                     </span>
                                     {customText ? (
                                         <span
@@ -1042,6 +1042,10 @@ interface ShareNonImagePreviewProps {
     getSurahName: (s: number) => string;
     isEn: boolean;
     palette: ShareStudioPalette;
+    isPreviewPlaying?: boolean;
+    isPreviewLoading?: boolean;
+    previewAyahNumber?: number | null;
+    onToggleAudioPreview?: () => void;
 }
 
 export const ShareNonImagePreview: React.FC<ShareNonImagePreviewProps> = ({
@@ -1058,6 +1062,10 @@ export const ShareNonImagePreview: React.FC<ShareNonImagePreviewProps> = ({
     getSurahName,
     isEn,
     palette,
+    isPreviewPlaying = false,
+    isPreviewLoading = false,
+    previewAyahNumber = null,
+    onToggleAudioPreview,
 }) => {
     const {
         accentBg,
@@ -1164,16 +1172,50 @@ export const ShareNonImagePreview: React.FC<ShareNonImagePreviewProps> = ({
                 {[28, 52, 76, 44, 92, 64, 84, 38, 72, 96, 56, 40, 78, 48, 30].map((hPct, idx) => (
                     <span
                         key={idx}
-                        className="w-1.5 rounded-full"
+                        className={`w-1.5 rounded-full transition-all duration-300 ${isPreviewPlaying ? 'animate-pulse' : ''}`}
                         style={{
                             height: `${hPct}%`,
                             backgroundColor: accentBg,
-                            opacity: idx % 2 === 0 ? 0.88 : 0.45,
+                            opacity: isPreviewPlaying ? (idx % 2 === 0 ? 1 : 0.65) : (idx % 2 === 0 ? 0.88 : 0.45),
+                            animationDelay: isPreviewPlaying ? `${idx * 70}ms` : undefined,
                             boxShadow: 'none',
                         }}
                     />
                 ))}
             </div>
+
+            {onToggleAudioPreview && (
+                <button
+                    type="button"
+                    onClick={onToggleAudioPreview}
+                    className="w-full py-2.5 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border-0 cursor-pointer transition-all active:translate-y-0.5 active:scale-[0.98]"
+                    style={{
+                        backgroundColor: isPreviewPlaying ? accentBg : surfaceBg,
+                        color: isPreviewPlaying ? accentText : textPrimary,
+                        border: isPreviewPlaying ? flatActiveBorder : flatNeutralBorder,
+                        boxShadow: isPreviewPlaying ? tactileActiveShadow : tactileNeutralShadow,
+                    }}
+                >
+                    {isPreviewLoading ? (
+                        <Loader2 size={16} className="animate-spin shrink-0" />
+                    ) : isPreviewPlaying ? (
+                        <Pause size={16} className="shrink-0" />
+                    ) : (
+                        <Play size={16} className="shrink-0" />
+                    )}
+                    <span>
+                        {isPreviewLoading
+                            ? (isEn ? 'Loading preview...' : 'جاري تحميل الصوت...')
+                            : isPreviewPlaying
+                            ? start === end
+                                ? (isEn ? 'Stop Preview' : 'إيقاف المعاينة')
+                                : (isEn
+                                    ? `Playing Ayah ${previewAyahNumber ?? start} • Pause`
+                                    : `تشغيل آية ${toArabic(previewAyahNumber ?? start)} • إيقاف`)
+                            : (isEn ? 'Play Audio Preview' : 'تشغيل معاينة الصوت')}
+                    </span>
+                </button>
+            )}
 
             <div
                 className="w-full px-3 py-2 rounded-xl text-[11px] font-bold truncate"

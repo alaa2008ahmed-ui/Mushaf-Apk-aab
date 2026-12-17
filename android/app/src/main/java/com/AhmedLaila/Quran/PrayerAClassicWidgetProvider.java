@@ -12,7 +12,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -45,17 +44,12 @@ public class PrayerAClassicWidgetProvider extends AppWidgetProvider {
             Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
             Intent.ACTION_DATE_CHANGED.equals(action)) {
 
-            if (ACTION_REFRESH_WIDGET.equals(action)) {
+            updateAllWidgets(context);
+            if (!ACTION_REFRESH_WIDGET.equals(action)) {
                 try {
-                    Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                    if (v != null) v.vibrate(40);
+                    PersistentPrayerNotification.update(context);
                 } catch (Exception ignored) {}
             }
-
-            updateAllWidgets(context);
-            try {
-                PersistentPrayerNotification.update(context);
-            } catch (Exception ignored) {}
         }
     }
 
@@ -369,31 +363,7 @@ public class PrayerAClassicWidgetProvider extends AppWidgetProvider {
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
 
-        // Deep Linking: Click Root -> Open Main App
-        Intent homeIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://home"));
-        homeIntent.setClass(context, MainActivity.class);
-        homeIntent.putExtra("shortcut_target", "home");
-        homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent homePending = PendingIntent.getActivity(
-                context, 100, homeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.widget_root, homePending);
-        views.setOnClickPendingIntent(R.id.widget_app_icon_small, homePending);
-        views.setOnClickPendingIntent(R.id.widget_app_icon_large, homePending);
-
-        // Deep Linking: Click Date Section -> Open Calendar
-        Intent calIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://calendar"));
-        calIntent.setClass(context, MainActivity.class);
-        calIntent.putExtra("shortcut_target", "calendar");
-        calIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent calPending = PendingIntent.getActivity(
-                context, 101, calIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.widget_left_section, calPending);
-
-        // Deep Linking: Click Prayers & Countdown -> Open Prayer Times
+        // Deep Linking: Click any part of the Prayer Widget (times, dates, icon, countdown, night strip) -> Open Prayer Times
         Intent prayerIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("com.AhmedLaila.Quran://prayer-times"));
         prayerIntent.setClass(context, MainActivity.class);
         prayerIntent.putExtra("shortcut_target", "prayer-times");
@@ -402,6 +372,11 @@ public class PrayerAClassicWidgetProvider extends AppWidgetProvider {
                 context, 102, prayerIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+        views.setOnClickPendingIntent(R.id.widget_root, prayerPending);
+        views.setOnClickPendingIntent(R.id.widget_top_right_section, prayerPending);
+        views.setOnClickPendingIntent(R.id.widget_app_icon_small, prayerPending);
+        views.setOnClickPendingIntent(R.id.widget_app_icon_large, prayerPending);
+        views.setOnClickPendingIntent(R.id.widget_left_section, prayerPending);
         views.setOnClickPendingIntent(R.id.widget_middle_section, prayerPending);
         views.setOnClickPendingIntent(R.id.widget_next_prayer_container, prayerPending);
         views.setOnClickPendingIntent(R.id.widget_bottom_section, prayerPending);

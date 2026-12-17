@@ -84,12 +84,14 @@ function App() {
   const lastHandledShortcutSeqRef = React.useRef<number>(0);
 
   // Synchronously check if launched directly from a launcher shortcut or deep link
-  const initialShortcut = React.useMemo(() => {
+  const initialShortcut = React.useMemo<{ target: string; seq: number; isColdStart: boolean } | null>(() => {
     try {
       const stored = localStorage.getItem('pending_shortcut_target');
       const storedSeqStr = localStorage.getItem('pending_shortcut_seq');
+      const storedIsCold = localStorage.getItem('pending_shortcut_is_cold') === 'true';
       localStorage.removeItem('pending_shortcut_target');
       localStorage.removeItem('pending_shortcut_seq');
+      localStorage.removeItem('pending_shortcut_is_cold');
       const storedSeq = storedSeqStr ? parseInt(storedSeqStr, 10) : 0;
       if (storedSeq > 0) {
         lastHandledShortcutSeqRef.current = storedSeq;
@@ -102,26 +104,41 @@ function App() {
             lastHandledShortcutSeqRef.current = rawPending.seq;
           }
           if (rawPending.target) {
-            return normalizeShortcutTarget(String(rawPending.target));
+            return {
+              target: normalizeShortcutTarget(String(rawPending.target)),
+              seq: typeof rawPending.seq === 'number' ? rawPending.seq : (storedSeq || 0),
+              isColdStart: rawPending.coldStart !== false,
+            };
           }
         } else if (typeof rawPending === 'string' && rawPending.trim()) {
-          return normalizeShortcutTarget(rawPending);
+          return {
+            target: normalizeShortcutTarget(rawPending),
+            seq: storedSeq || 0,
+            isColdStart: storedIsCold || Capacitor.isNativePlatform(),
+          };
         }
       }
       if (stored && stored.trim()) {
-        return normalizeShortcutTarget(stored);
+        return {
+          target: normalizeShortcutTarget(stored),
+          seq: storedSeq || 0,
+          isColdStart: storedIsCold || Capacitor.isNativePlatform(),
+        };
       }
     } catch (e) {}
     return null;
   }, [normalizeShortcutTarget]);
 
   const launchUrlHandledRef = React.useRef<boolean>(Boolean(initialShortcut));
+  const pendingColdTargetRef = React.useRef<string | null>(
+    initialShortcut && initialShortcut.isColdStart ? initialShortcut.target : null
+  );
   const currentOrientationRef = React.useRef<'portrait' | 'landscape'>('portrait');
 
   const [splashStage, setSplashStage] = useState<'splash' | 'welcome' | 'app'>(() => {
     if (
       isTourPreview ||
-      initialShortcut ||
+      (initialShortcut && !initialShortcut.isColdStart) ||
       (typeof window !== 'undefined' && (window as any).__SKIP_BOOT_SPLASH__)
     ) {
       purgeBootSplashMemory();
@@ -129,6 +146,8 @@ function App() {
     }
     return 'splash';
   });
+  const splashStageRef = React.useRef<'splash' | 'welcome' | 'app'>(splashStage);
+  splashStageRef.current = splashStage;
 
   React.useLayoutEffect(() => {
     const isSplash = splashStage === 'splash';
@@ -187,8 +206,8 @@ function App() {
       localStorage.removeItem('last_active_page');
     } catch (e) {}
 
-    if (initialShortcut && initialShortcut !== 'home') {
-      return ['home', initialShortcut];
+    if (initialShortcut && !initialShortcut.isColdStart && initialShortcut.target !== 'home') {
+      return ['home', initialShortcut.target];
     }
     return ['home'];
   });
@@ -549,13 +568,18 @@ function App() {
     if (isTourPreview) return;
     let isMounted = true;
 
-    const consumeAndNavigate = (target: string, seq?: number) => {
+    if (initialShortcut && initialShortcut.seq > 0) {
+      markNativeShortcutConsumed(initialShortcut.seq);
+    }
+
+    const consumeAndNavigate = (target: string, seq?: number, isColdStart: boolean = false) => {
       if (!target) return;
       if (typeof seq === 'number' && seq > 0) {
         if (seq <= lastHandledShortcutSeqRef.current) {
           try {
             localStorage.removeItem('pending_shortcut_target');
             localStorage.removeItem('pending_shortcut_seq');
+            localStorage.removeItem('pending_shortcut_is_cold');
             delete (window as any).__pendingShortcut;
           } catch (e) {}
           return;
@@ -565,6 +589,7 @@ function App() {
       try {
         localStorage.removeItem('pending_shortcut_target');
         localStorage.removeItem('pending_shortcut_seq');
+        localStorage.removeItem('pending_shortcut_is_cold');
         delete (window as any).__pendingShortcut;
         if (typeof window !== 'undefined' && window.location.hash) {
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -575,7 +600,17 @@ function App() {
       markNativeShortcutConsumed(seq);
 
       const cleanTarget = normalizeShortcutTarget(target);
-      console.log('[Shortcut] Navigating directly to target:', cleanTarget, 'seq:', seq);
+
+      // On Cold Start while startup splash/welcome screen is active:
+      // Let the startup screen display first, then transition directly into cleanTarget!
+      if (isColdStart && splashStageRef.current !== 'app') {
+        console.log('[Shortcut] Queuing cold-start target until splash ends:', cleanTarget, 'seq:', seq);
+        pendingColdTargetRef.current = cleanTarget;
+        return;
+      }
+
+      console.log('[Shortcut] Navigating directly to target:', cleanTarget, 'seq:', seq, 'isColdStart:', isColdStart);
+      pendingColdTargetRef.current = null;
       setShowExitConfirm(false);
       purgeBootSplashMemory();
       setSplashStage('app');
@@ -583,9 +618,9 @@ function App() {
     };
 
     // Attach global handler directly to window for immediate execution from Android native code (onCreate / onNewIntent)
-    (window as any).handleNativeShortcut = (target: string, seq?: number) => {
+    (window as any).handleNativeShortcut = (target: string, seq?: number, isColdStart?: boolean) => {
       if (isMounted && target) {
-        consumeAndNavigate(target, seq);
+        consumeAndNavigate(target, seq, Boolean(isColdStart));
         return 'handled';
       }
       return '';
@@ -595,19 +630,25 @@ function App() {
       try {
         const stored = localStorage.getItem('pending_shortcut_target');
         const storedSeqStr = localStorage.getItem('pending_shortcut_seq');
+        const storedIsCold = localStorage.getItem('pending_shortcut_is_cold') === 'true';
         const storedSeq = storedSeqStr ? parseInt(storedSeqStr, 10) : 0;
         localStorage.removeItem('pending_shortcut_target');
         localStorage.removeItem('pending_shortcut_seq');
+        localStorage.removeItem('pending_shortcut_is_cold');
         if (stored && stored.trim()) {
-          consumeAndNavigate(stored.trim(), storedSeq > 0 ? storedSeq : undefined);
+          consumeAndNavigate(stored.trim(), storedSeq > 0 ? storedSeq : undefined, storedIsCold);
         }
         const rawPending = (window as any).__pendingShortcut;
         if (rawPending) {
           delete (window as any).__pendingShortcut;
           if (typeof rawPending === 'object' && rawPending !== null && rawPending.target) {
-            consumeAndNavigate(String(rawPending.target), typeof rawPending.seq === 'number' ? rawPending.seq : undefined);
+            consumeAndNavigate(
+              String(rawPending.target),
+              typeof rawPending.seq === 'number' ? rawPending.seq : undefined,
+              rawPending.coldStart !== false
+            );
           } else if (typeof rawPending === 'string' && rawPending.trim()) {
-            consumeAndNavigate(rawPending);
+            consumeAndNavigate(rawPending, undefined, storedIsCold);
           }
         }
       } catch (e) {}
@@ -622,7 +663,7 @@ function App() {
           const launch = await CapacitorApp.getLaunchUrl();
           if (isMounted && launch && launch.url && !launchUrlHandledRef.current) {
             launchUrlHandledRef.current = true;
-            consumeAndNavigate(launch.url);
+            consumeAndNavigate(launch.url, undefined, true);
           }
         } catch (e) {}
       }
@@ -630,16 +671,18 @@ function App() {
       try {
         const info = await getPendingShortcutInfo();
         if (isMounted && info && info.target) {
-          consumeAndNavigate(info.target, info.seq);
+          consumeAndNavigate(info.target, info.seq, info.isColdStart);
         }
       } catch (e) {}
 
       try {
         const { value } = await Preferences.get({ key: 'pending_shortcut_target' });
         if (isMounted && value && value.trim()) {
+          const { value: coldVal } = await Preferences.get({ key: 'pending_shortcut_is_cold' }).catch(() => ({ value: 'true' }));
           await Preferences.remove({ key: 'pending_shortcut_target' }).catch(() => {});
           await Preferences.remove({ key: 'pending_shortcut_seq' }).catch(() => {});
-          consumeAndNavigate(value.trim());
+          await Preferences.remove({ key: 'pending_shortcut_is_cold' }).catch(() => {});
+          consumeAndNavigate(value.trim(), undefined, coldVal !== 'false');
         }
       } catch (e) {}
     };
@@ -652,8 +695,9 @@ function App() {
     const onNativeShortcut = (e: any) => {
       const target = e?.detail?.target;
       const seq = e?.detail?.seq;
+      const isCold = Boolean(e?.detail?.coldStart);
       if (target) {
-        consumeAndNavigate(target, typeof seq === 'number' ? seq : undefined);
+        consumeAndNavigate(target, typeof seq === 'number' ? seq : undefined, isCold);
       }
     };
     window.addEventListener('nativeShortcutTriggered', onNativeShortcut);
@@ -665,7 +709,7 @@ function App() {
     if (Capacitor.isNativePlatform()) {
       urlSub = CapacitorApp.addListener('appUrlOpen', (data: any) => {
         if (data && data.url) {
-          consumeAndNavigate(data.url);
+          consumeAndNavigate(data.url, undefined, false);
         }
       });
     }
@@ -679,7 +723,7 @@ function App() {
         urlSub.then((listener: any) => listener.remove()).catch(() => {});
       }
     };
-  }, [handleNavigate, normalizeShortcutTarget, isTourPreview]);
+  }, [handleNavigate, normalizeShortcutTarget, isTourPreview, initialShortcut]);
 
   // --- Interactive App Tour Preview Iframe Bridge ---
   useEffect(() => {
@@ -824,11 +868,16 @@ function App() {
     } catch (e) {}
 
     if (hasChosen || hasChosenInitialLanguage) {
+      const deferredTarget = pendingColdTargetRef.current;
+      if (deferredTarget) {
+        pendingColdTargetRef.current = null;
+        handleNavigate(deferredTarget);
+      }
       setSplashStage('app');
     } else {
       setSplashStage('welcome');
     }
-  }, [hasChosenInitialLanguage]);
+  }, [hasChosenInitialLanguage, handleNavigate]);
 
   return (
       <PrayerTimesProvider>
@@ -863,6 +912,11 @@ function App() {
                 } catch (e) {}
                 setHasChosenInitialLanguage(true);
                 setLanguage(lang);
+                const deferredTarget = pendingColdTargetRef.current;
+                if (deferredTarget) {
+                  pendingColdTargetRef.current = null;
+                  handleNavigate(deferredTarget);
+                }
                 setSplashStage('app');
               }}
             />
