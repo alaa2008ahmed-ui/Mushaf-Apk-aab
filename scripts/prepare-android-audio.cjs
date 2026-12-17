@@ -94,6 +94,9 @@ async function prepareAudio() {
         console.warn(`Warning: Could not copy to Android dir. This is normal if the Android platform is not added yet.`);
     }
     
+    // Remove duplicate ASCII audio files from Android assets/public/assets/audio since res/raw already holds them
+    cleanDuplicateAndroidWebAudio();
+
     // Prevent Android AAPT2 "Duplicate resources" errors (e.g. ic_stat_name.xml vs ic_stat_name.png)
     sanitizeAndroidResources();
 
@@ -101,6 +104,35 @@ async function prepareAudio() {
     patchCapacitorNotifications();
 
     console.log('--- Audio Preparation Complete ---');
+}
+
+function cleanDuplicateAndroidWebAudio() {
+    try {
+        const androidWebAudioDir = path.join(__dirname, '../android/app/src/main/assets/public/assets/audio');
+        if (fs.existsSync(DEST_DIR) && fs.existsSync(androidWebAudioDir)) {
+            const rawBases = new Set(
+                fs.readdirSync(DEST_DIR).map(f => path.basename(f, path.extname(f)).toLowerCase())
+            );
+            let removed = 0;
+            for (const entry of fs.readdirSync(androidWebAudioDir)) {
+                const ext = path.extname(entry);
+                const base = entry.slice(0, entry.length - ext.length).toLowerCase();
+                if (rawBases.has(base)) {
+                    fs.unlinkSync(path.join(androidWebAudioDir, entry));
+                    removed++;
+                }
+            }
+            if (removed > 0) {
+                console.log(`Deduplicated ${removed} audio file(s) from android assets/public/assets/audio (kept single copy in res/raw)`);
+            }
+        }
+        const androidAiStudioDir = path.join(__dirname, '../android/app/src/main/assets/public/assets/aistudio');
+        if (fs.existsSync(androidAiStudioDir)) {
+            fs.rmSync(androidAiStudioDir, { recursive: true, force: true });
+        }
+    } catch (e) {
+        console.warn('Warning while deduplicating Android web audio:', e);
+    }
 }
 
 function sanitizeAndroidResources() {

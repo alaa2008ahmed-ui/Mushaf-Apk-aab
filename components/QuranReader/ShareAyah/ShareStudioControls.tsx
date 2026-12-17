@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Minus, Plus } from 'lucide-react';
 import { toArabic } from '../constants';
@@ -364,32 +364,6 @@ interface ShareBackgroundGalleryProps {
     onFilterChange?: (filter: PhotoPackId | 'islamic' | 'all') => void;
 }
 
-const scrollElementToCenterInstant = (
-    container: HTMLElement | null,
-    item: HTMLElement | null,
-    axis: 'x' | 'y'
-) => {
-    if (!container || !item) return;
-    const containerRect = container.getBoundingClientRect();
-    const itemRect = item.getBoundingClientRect();
-    const prevBehavior = container.style.scrollBehavior;
-    container.style.scrollBehavior = 'auto';
-    if (axis === 'x') {
-        if (containerRect.width > 0 && itemRect.width > 0) {
-            const delta = (itemRect.left + itemRect.width / 2) - (containerRect.left + containerRect.width / 2);
-            if (Math.abs(delta) > 0.5) {
-                container.scrollLeft += delta;
-            }
-        }
-    } else if (containerRect.height > 0 && itemRect.height > 0) {
-        const delta = (itemRect.top + itemRect.height / 2) - (containerRect.top + containerRect.height / 2);
-        if (Math.abs(delta) > 0.5) {
-            container.scrollTop += delta;
-        }
-    }
-    container.style.scrollBehavior = prevBehavior;
-};
-
 export const ShareBackgroundGallery: React.FC<ShareBackgroundGalleryProps> = ({
     selectedBg,
     handleSelectBg,
@@ -408,9 +382,10 @@ export const ShareBackgroundGallery: React.FC<ShareBackgroundGalleryProps> = ({
     const filter = controlledFilter ?? internalFilter;
     const setFilter = onFilterChange ?? setInternalFilter;
     const filterRowRef = useRef<HTMLDivElement>(null);
-    const activeFilterBtnRef = useRef<HTMLButtonElement>(null);
-    const thumbsContainerRef = useRef<HTMLDivElement>(null);
+    const activeFilterRef = useRef<HTMLButtonElement>(null);
+    const thumbsRowRef = useRef<HTMLDivElement>(null);
     const activeThumbRef = useRef<HTMLButtonElement>(null);
+    const lastInstantKeyRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (filter.startsWith('photo_')) {
@@ -418,15 +393,42 @@ export const ShareBackgroundGallery: React.FC<ShareBackgroundGalleryProps> = ({
         }
     }, [filter]);
 
-    useLayoutEffect(() => {
-        if (!stripOnly) {
-            scrollElementToCenterInstant(filterRowRef.current, activeFilterBtnRef.current, 'x');
+    React.useLayoutEffect(() => {
+        const centerHorizontallyInstant = (container: HTMLDivElement | null, target: HTMLElement | null) => {
+            if (!container || !target) return false;
+            const cRect = container.getBoundingClientRect();
+            const tRect = target.getBoundingClientRect();
+            if (cRect.width <= 0 || tRect.width <= 0) return false;
+            const delta = (tRect.left + tRect.width / 2) - (cRect.left + cRect.width / 2);
+            if (Math.abs(delta) > 1) {
+                container.scrollLeft += delta;
+            }
+            return true;
+        };
+
+        const instantKey = `${compact ? '1' : '0'}:${stripOnly ? '1' : '0'}:${filter}`;
+        const needsInstant = lastInstantKeyRef.current !== instantKey;
+        lastInstantKeyRef.current = instantKey;
+
+        if (!compact && !stripOnly) {
+            if (needsInstant && activeThumbRef.current) {
+                activeThumbRef.current.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+            }
+            return;
         }
-        scrollElementToCenterInstant(
-            thumbsContainerRef.current,
-            activeThumbRef.current,
-            compact || stripOnly ? 'x' : 'y'
-        );
+
+        const positionInstant = () => {
+            centerHorizontallyInstant(filterRowRef.current, activeFilterRef.current);
+            centerHorizontallyInstant(thumbsRowRef.current, activeThumbRef.current);
+        };
+
+        if (needsInstant) {
+            positionInstant();
+            const rafId = requestAnimationFrame(positionInstant);
+            return () => cancelAnimationFrame(rafId);
+        }
+
+        activeThumbRef.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     }, [compact, stripOnly, filter, selectedBg.id]);
 
     const {
@@ -458,14 +460,14 @@ export const ShareBackgroundGallery: React.FC<ShareBackgroundGalleryProps> = ({
                 <div
                     ref={filterRowRef}
                     className={`flex items-center gap-1 overflow-x-auto hide-scrollbar overscroll-x-contain touch-pan-x rounded-xl ${compact ? 'p-0.5' : 'p-1'}`}
-                    style={{ backgroundColor: trackBg, border: flatNeutralBorder }}
+                    style={{ backgroundColor: trackBg, border: flatNeutralBorder, scrollBehavior: 'auto' }}
                 >
                     {filterOptions.map((opt) => {
                         const isActive = filter === opt.id;
                         return (
                             <button
                                 key={opt.id}
-                                ref={isActive ? activeFilterBtnRef : undefined}
+                                ref={isActive ? activeFilterRef : undefined}
                                 type="button"
                                 onClick={() => setFilter(opt.id)}
                                 className={`rounded-lg font-extrabold border-0 cursor-pointer transition-all active:scale-95 whitespace-nowrap shrink-0 ${
@@ -485,12 +487,13 @@ export const ShareBackgroundGallery: React.FC<ShareBackgroundGalleryProps> = ({
             )}
 
             <div
-                ref={thumbsContainerRef}
+                ref={thumbsRowRef}
                 className={
                     stripOnly || compact
                         ? 'flex items-center gap-1.5 overflow-x-auto px-0.5 py-0.5 hide-scrollbar overscroll-x-contain touch-pan-x'
                         : `grid grid-cols-5 gap-2 overflow-y-auto px-0.5 py-1 hide-scrollbar ${maxGridHeightClass}`
                 }
+                style={stripOnly || compact ? { scrollBehavior: 'auto' } : undefined}
             >
                 {filteredBgs.map((bg) => {
                     const isSelected = selectedBg.id === bg.id;

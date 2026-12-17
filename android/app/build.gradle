@@ -18,6 +18,18 @@ android {
         }
     }
 
+    def isBuildingBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
+    if (!isBuildingBundle) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include 'arm64-v8a', 'armeabi-v7a'
+                universalApk false
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -33,6 +45,36 @@ android {
             }
         }
     }
+}
+
+tasks.register('dedupAndroidWebAssets') {
+    doLast {
+        def rawDir = file("${projectDir}/src/main/res/raw")
+        def webAudioDir = file("${projectDir}/src/main/assets/public/assets/audio")
+        if (rawDir.exists() && webAudioDir.exists()) {
+            def rawBases = rawDir.listFiles()?.collect { f ->
+                def n = f.name
+                def dot = n.lastIndexOf('.')
+                (dot > 0 ? n.substring(0, dot) : n).toLowerCase()
+            }?.toSet() ?: [] as Set
+            webAudioDir.listFiles()?.each { f ->
+                def n = f.name
+                def dot = n.lastIndexOf('.')
+                def base = (dot > 0 ? n.substring(0, dot) : n).toLowerCase()
+                if (rawBases.contains(base)) {
+                    f.delete()
+                }
+            }
+        }
+        def aiStudioDir = file("${projectDir}/src/main/assets/public/assets/aistudio")
+        if (aiStudioDir.exists()) {
+            aiStudioDir.deleteDir()
+        }
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn('dedupAndroidWebAssets')
 }
 
 repositories {
