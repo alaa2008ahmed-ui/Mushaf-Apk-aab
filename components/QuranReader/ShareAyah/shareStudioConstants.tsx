@@ -767,8 +767,10 @@ export function getChunkTypography(chunkChars: number, ratio: number = 1) {
 
     const maxSafeFontSize = chunkChars >= 1350 ? 64 : chunkChars >= 1150 ? 74 : chunkChars >= 900 ? 86 : 145;
     const ayahFontSize = Math.min(maxSafeFontSize, Math.max(20, Math.round(baseSize * ratio)));
+    const effectiveScale = ayahFontSize / baseSize;
+    const scaledBismillahSize = Math.max(18, Math.round(bismillahSize * effectiveScale));
     const explanationFontSize = Math.max(16, Math.round(ayahFontSize * 0.62));
-    return { ayahFontSize, lineHeight, bismillahSize, explanationFontSize };
+    return { ayahFontSize, lineHeight, bismillahSize: scaledBismillahSize, explanationFontSize };
 }
 
 export const QuranPageSurahBanner: React.FC<{

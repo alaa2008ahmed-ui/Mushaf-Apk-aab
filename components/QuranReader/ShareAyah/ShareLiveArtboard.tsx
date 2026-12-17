@@ -253,7 +253,7 @@ export const ShareLiveArtboard: React.FC<ShareLiveArtboardProps> = ({
 
     const currentChunkTypo = getChunkTypography(currentPageChunk.totalChars, userRatio * frameSpaceScale);
     const previewAyahSize = Math.max(5.5, Math.round((currentChunkTypo.ayahFontSize / 3) * autoFitScale * 10) / 10);
-    const previewBismillahSize = Math.max(6, Math.round(((currentChunkTypo.bismillahSize * frameSpaceScale) / 3) * autoFitScale * 10) / 10);
+    const previewBismillahSize = Math.max(6, Math.round((currentChunkTypo.bismillahSize / 3) * autoFitScale * 10) / 10);
     const previewExplanationSize = Math.max(5.5, Math.round((currentChunkTypo.explanationFontSize / 3) * autoFitScale * 10) / 10);
     const effectiveLineHeight = autoFitScale < 0.78
         ? Math.max(1.38, Math.round(currentChunkTypo.lineHeight * (0.85 + 0.15 * autoFitScale) * 100) / 100)
