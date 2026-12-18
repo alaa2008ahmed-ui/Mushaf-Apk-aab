@@ -17,6 +17,7 @@
 // toggles, pause/resume, playbackRate (preview timeScale), and offline fallback.
 // ============================================================================
 
+import { Capacitor } from '@capacitor/core';
 import {
   ARABIC_READERS,
   DEFAULT_ARABIC_READER_ID,
@@ -203,6 +204,128 @@ const DEFAULT_READER: ReaderItem =
 const AUDIO_BASE = '/assets/audio/';
 function localAudio(filename: string): string {
   return encodeURI(AUDIO_BASE + filename);
+}
+
+function resolveLiveAudioAssetUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('file://')) {
+    try {
+      return Capacitor.convertFileSrc(url);
+    } catch {
+      return url;
+    }
+  }
+  if (
+    url.startsWith('data:') ||
+    url.startsWith('blob:') ||
+    url.startsWith('http://') ||
+    url.startsWith('https://')
+  ) {
+    return url;
+  }
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  if (typeof window !== 'undefined' && window.location && window.location.origin) {
+    return `${window.location.origin}${cleanPath}`;
+  }
+  return cleanPath;
+}
+
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+let _sharedPersistentAudio: HTMLAudioElement | null = null;
+let _sharedAudioContext: AudioContext | null = null;
+let _gesturePrimed = false;
+let _gestureListenersAttached = false;
+const _sharedAudioBufferCache = new Map<string, AudioBuffer>();
+const _registeredSequencers = new Set<LivePrayerAudioSequencer>();
+
+function getSharedPersistentAudio(): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined') return null;
+  if (!_sharedPersistentAudio) {
+    const el = new Audio();
+    el.preload = 'auto';
+    _sharedPersistentAudio = el;
+  }
+  return _sharedPersistentAudio;
+}
+
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!_sharedAudioContext || _sharedAudioContext.state === 'closed') {
+    _sharedAudioContext = new AudioCtx();
+  }
+  return _sharedAudioContext;
+}
+
+function isPersistentAudioActivelyOwned(): boolean {
+  for (const seq of _registeredSequencers) {
+    if (seq._ownsActivePersistentElement()) return true;
+  }
+  return false;
+}
+
+function primeSharedAudioFromGesture(): void {
+  const ctx = getSharedAudioContext();
+  if (ctx) {
+    try {
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(() => {
+          _gesturePrimed = true;
+        }).catch(() => {});
+      }
+      if (ctx.state === 'running' || ctx.state === 'suspended') {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      }
+    } catch {}
+  }
+
+  const shared = getSharedPersistentAudio();
+  if (shared && !_gesturePrimed && !isPersistentAudioActivelyOwned()) {
+    try {
+      shared.muted = true;
+      shared.volume = 0;
+      shared.src = SILENT_WAV_DATA_URI;
+      const p = shared.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          _gesturePrimed = true;
+          if (!isPersistentAudioActivelyOwned()) {
+            try {
+              shared.pause();
+              shared.currentTime = 0;
+            } catch {}
+          }
+          _registeredSequencers.forEach((seq) => {
+            seq._onGlobalGesturePrimed();
+          });
+        }).catch(() => {});
+      }
+    } catch {}
+  }
+}
+
+function ensureGlobalGestureUnlockListeners(): void {
+  if (_gestureListenersAttached || typeof window === 'undefined') return;
+  _gestureListenersAttached = true;
+  const onTrustedGesture = () => {
+    primeSharedAudioFromGesture();
+    _registeredSequencers.forEach((seq) => {
+      seq._onTrustedUserGesture();
+    });
+  };
+  window.addEventListener('click', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('pointerup', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', onTrustedGesture, { capture: true, passive: true });
 }
 
 // Measured exact MP3 durations (seconds) from public/assets/audio/
@@ -1082,6 +1205,12 @@ export class LivePrayerAudioSequencer {
   private _preloadedAudioMap = new Map<string, HTMLAudioElement>();
   private _probedMetadataUrls = new Set<string>();
   private _audioGeneration = 0;
+  private _playPromisePendingGen = 0;
+
+  // Web Audio API fallback state (prevents Android WebView Range/autoplay failures)
+  private _webAudioSource: AudioBufferSourceNode | null = null;
+  private _webAudioGain: GainNode | null = null;
+  private _webAudioPlayingUrl = '';
 
   private _isMuted = false;
   private _paused = false;
@@ -1102,6 +1231,7 @@ export class LivePrayerAudioSequencer {
   private _lastClipFallbackUrl = '';
   private _pendingSeekSec = 0;
   private _tasleemCompletedCallback: (() => void) | null = null;
+  private _stateChangeCallback: (() => void) | null = null;
 
   // Live broadcast synchronization keys
   private _activeEventId = '';
@@ -1157,7 +1287,17 @@ export class LivePrayerAudioSequencer {
       autoplayBlocked: false,
     };
 
-    // Preflight Makkah Tasleem and shared Ameen audio availability cleanly without blocking
+    _registeredSequencers.add(this);
+    ensureGlobalGestureUnlockListeners();
+
+    // Prelight Adhan MP3 in browser cache + Makkah Tasleem and shared Ameen audio cleanly
+    if (typeof Audio !== 'undefined') {
+      try {
+        const adhanProbe = new Audio();
+        adhanProbe.preload = 'metadata';
+        adhanProbe.src = resolveLiveAudioAssetUrl(URLS[haram].adhan);
+      } catch {}
+    }
     void resolveAmeenUrl();
     if (haram === 'makkah') {
       void resolveMakkahTasleemUrl();
@@ -1172,6 +1312,28 @@ export class LivePrayerAudioSequencer {
     return this._autoplayBlocked;
   }
 
+  public _ownsActivePersistentElement(): boolean {
+    return Boolean(this._activeAudio && this._activeAudio === _sharedPersistentAudio);
+  }
+
+  public _onGlobalGesturePrimed(): void {
+    if (!this._isMuted && this._autoplayBlocked) {
+      if (this._lastLiveSyncTarget || this._activeAudio) {
+        this._resumeAndSeekCurrentLiveAudio();
+      } else {
+        this._autoplayBlocked = false;
+        this._syncPoseSnapshot(true);
+      }
+    }
+  }
+
+  public _onTrustedUserGesture(): void {
+    if (this._isMuted) return;
+    if (this._autoplayBlocked && (this._lastLiveSyncTarget || this._activeAudio)) {
+      this._resumeAndSeekCurrentLiveAudio();
+    }
+  }
+
   public setMuted(muted: boolean): void {
     const next = Boolean(muted);
     if (this._isMuted === next) return;
@@ -1183,12 +1345,14 @@ export class LivePrayerAudioSequencer {
           this._activeAudio.volume = 0;
         } catch {}
       }
+      this._stopWebAudioSource();
       releaseListenInterruption(this.coordinatorToken);
     } else {
+      primeSharedAudioFromGesture();
       this._autoplayBlocked = false;
       this._resumeAndSeekCurrentLiveAudio();
     }
-    this._syncPoseSnapshot();
+    this._syncPoseSnapshot(true);
   }
 
   public toggleMute(): boolean {
@@ -1197,17 +1361,23 @@ export class LivePrayerAudioSequencer {
   }
 
   /**
-   * Called on any user gesture (click / pointerdown / unmute) to unlock browser audio immediately,
-   * seeking directly to the exact live broadcast second without ever restarting from 0.
+   * Called on any user gesture (click / pointerup / touchend / unmute) to prime/unlock browser audio.
+   * Pass `forceUnmute = true` only when clicking an explicit Enable Sound button.
    */
-  public unlockAudio(): void {
+  public unlockAudio(forceUnmute: boolean = false): void {
     if (this._isMuted) {
-      this.setMuted(false);
+      if (forceUnmute) {
+        this.setMuted(false);
+      }
       return;
     }
-    this._autoplayBlocked = false;
-    this._resumeAndSeekCurrentLiveAudio();
-    this._syncPoseSnapshot();
+    primeSharedAudioFromGesture();
+    if (this._lastLiveSyncTarget || this._activeAudio) {
+      this._resumeAndSeekCurrentLiveAudio();
+    } else if (_gesturePrimed) {
+      this._autoplayBlocked = false;
+    }
+    this._syncPoseSnapshot(true);
   }
 
   private _resumeAndSeekCurrentLiveAudio(): void {
@@ -1351,11 +1521,17 @@ export class LivePrayerAudioSequencer {
 
   public dispose(): void {
     this.stopAll();
+    _registeredSequencers.delete(this);
     this._tasleemCompletedCallback = null;
+    this._stateChangeCallback = null;
   }
 
   public setOnPrayerCompleted(cb: (() => void) | null): void {
     this._tasleemCompletedCallback = cb;
+  }
+
+  public setOnStateChange(cb: (() => void) | null): void {
+    this._stateChangeCallback = cb;
   }
 
   public getPoseSnapshot(): AudioPoseSnapshot {
@@ -1407,6 +1583,9 @@ export class LivePrayerAudioSequencer {
       elapsedSec: elapsed,
     };
 
+    if (this._activeWindowKey !== windowKey) {
+      this._prayerActive = false;
+    }
     if (this._adhanCompletedWindowKey === windowKey || this._prayerActive) {
       return;
     }
@@ -1437,6 +1616,17 @@ export class LivePrayerAudioSequencer {
       this._stepElapsedSec = elapsed;
       this._currentExpectedAudioOffsetSec = elapsed;
       this._syncAudioDriftIfPlaying(elapsed);
+      if (
+        !this._isMuted &&
+        !this._paused &&
+        !this._autoplayBlocked &&
+        this._playbackRate <= 4.0 &&
+        !this._webAudioSource &&
+        this._playPromisePendingGen !== this._audioGeneration &&
+        (!this._activeAudio || this._activeAudio.paused)
+      ) {
+        this._resumeAndSeekCurrentLiveAudio();
+      }
     }
 
     this._syncPoseSnapshot();
@@ -2154,16 +2344,134 @@ export class LivePrayerAudioSequencer {
     _activeGlobalSequencer = this;
   }
 
-  private _stopActiveAudioElement(): void {
-    if (this._activeAudio) {
+  private _stopWebAudioSource(): void {
+    if (this._webAudioSource) {
       try {
-        this._activeAudio.onended = null;
-        this._activeAudio.onerror = null;
-        this._activeAudio.pause();
-        this._activeAudio.removeAttribute('src');
-        this._activeAudio.load();
+        this._webAudioSource.onended = null;
+        this._webAudioSource.stop();
+        this._webAudioSource.disconnect();
       } catch {}
+      this._webAudioSource = null;
+    }
+    if (this._webAudioGain) {
+      try {
+        this._webAudioGain.disconnect();
+      } catch {}
+      this._webAudioGain = null;
+    }
+    this._webAudioPlayingUrl = '';
+  }
+
+  private _stopActiveAudioElement(): void {
+    this._stopWebAudioSource();
+    if (this._activeAudio) {
+      const audio = this._activeAudio;
       this._activeAudio = null;
+      try {
+        audio.onended = null;
+        audio.onerror = null;
+        audio.onloadedmetadata = null;
+        audio.oncanplay = null;
+        audio.pause();
+        if (audio !== _sharedPersistentAudio) {
+          audio.removeAttribute('src');
+          audio.load();
+        }
+      } catch {}
+    }
+  }
+
+  private async _playViaWebAudioFallback(
+    url: string,
+    offsetSec: number,
+    gen: number,
+    onEnded: () => void,
+    fallbackUrl?: string,
+    onTotalFailure?: () => void
+  ): Promise<boolean> {
+    if (typeof fetch !== 'function') return false;
+    const ctx = getSharedAudioContext();
+    if (!ctx) return false;
+    try {
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => {});
+      }
+      if (ctx.state !== 'running' || gen !== this._audioGeneration || this._isMuted || this._paused) {
+        return false;
+      }
+
+      const loadBuffer = async (targetUrl: string): Promise<AudioBuffer | null> => {
+        const cached = _sharedAudioBufferCache.get(targetUrl);
+        if (cached) return cached;
+        const res = await fetch(targetUrl);
+        if (!res.ok) return null;
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/html')) return null;
+        const ab = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(ab);
+        if (_sharedAudioBufferCache.size > 16) {
+          const firstKey = _sharedAudioBufferCache.keys().next().value;
+          if (firstKey) _sharedAudioBufferCache.delete(firstKey);
+        }
+        _sharedAudioBufferCache.set(targetUrl, decoded);
+        return decoded;
+      };
+
+      let buffer = await loadBuffer(url);
+      if (!buffer && fallbackUrl && fallbackUrl !== url) {
+        buffer = await loadBuffer(fallbackUrl);
+      }
+      if (!buffer) {
+        if (gen === this._audioGeneration && onTotalFailure) onTotalFailure();
+        return false;
+      }
+      if (gen !== this._audioGeneration || this._isMuted || this._paused || this._playbackRate > 4.0) {
+        return false;
+      }
+
+      const safeOffset = Math.max(0, Math.max(offsetSec, this._currentExpectedAudioOffsetSec));
+      if (safeOffset >= buffer.duration - 0.15) {
+        onEnded();
+        return true;
+      }
+
+      this._stopWebAudioSource();
+      if (this._activeAudio) {
+        try {
+          this._activeAudio.pause();
+        } catch {}
+      }
+
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+      src.playbackRate.value = Math.min(4.0, Math.max(0.5, this._playbackRate));
+      gain.gain.value = 1.0;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+
+      this._webAudioSource = src;
+      this._webAudioGain = gain;
+      this._webAudioPlayingUrl = url;
+      this._autoplayBlocked = false;
+      _gesturePrimed = true;
+
+      src.onended = () => {
+        if (this._webAudioSource === src) {
+          this._webAudioSource = null;
+          this._webAudioGain = null;
+          this._webAudioPlayingUrl = '';
+        }
+        if (gen === this._audioGeneration) {
+          onEnded();
+        }
+      };
+
+      src.start(0, safeOffset);
+      this._syncPoseSnapshot(true);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -2174,6 +2482,9 @@ export class LivePrayerAudioSequencer {
     fallbackUrl?: string,
     onTotalFailure?: () => void
   ): void {
+    const resolvedUrl = resolveLiveAudioAssetUrl(url);
+    const resolvedFallback = fallbackUrl ? resolveLiveAudioAssetUrl(fallbackUrl) : undefined;
+
     this._audioGeneration++;
     this._stopActiveAudioElement();
     this._lastClipUrl = url;
@@ -2183,25 +2494,10 @@ export class LivePrayerAudioSequencer {
     if (typeof Audio === 'undefined') return;
     const gen = this._audioGeneration;
 
-    // Promote pre-buffered element directly when available for zero-gap recitation transitions
-    const preloaded = this._preloadedAudioMap.get(url);
-    let audio: HTMLAudioElement;
-    if (preloaded && !preloaded.error) {
-      this._preloadedAudioMap.delete(url);
-      audio = preloaded;
-      try {
-        if (this._pendingSeekSec <= 0.08 && audio.currentTime > 0.04) {
-          audio.currentTime = 0;
-        }
-      } catch {}
-    } else {
-      if (preloaded) {
-        this._preloadedAudioMap.delete(url);
-      }
-      audio = new Audio();
-      audio.preload = 'auto';
-    }
-
+    // Reuse the single globally blessed persistent HTMLAudioElement so user activation
+    // captured before Adhan carries directly into Adhan & all 5 daily prayers cleanly.
+    const audio = getSharedPersistentAudio() || new Audio();
+    audio.preload = 'auto';
     audio.playbackRate = Math.min(4.0, Math.max(0.5, this._playbackRate));
     audio.muted = this._isMuted;
     audio.volume = this._isMuted ? 0 : 1;
@@ -2211,6 +2507,7 @@ export class LivePrayerAudioSequencer {
       if (gen !== this._audioGeneration) return;
       if (Number.isFinite(audio.duration) && audio.duration > 0.3) {
         _measuredAyahDurationCache.set(url, audio.duration);
+        _measuredAyahDurationCache.set(resolvedUrl, audio.duration);
       }
       const targetSeek = Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec);
       if (targetSeek > 0.08 && Number.isFinite(audio.duration) && audio.duration > 0.25) {
@@ -2227,53 +2524,63 @@ export class LivePrayerAudioSequencer {
       }
     };
 
-    if (audio.readyState >= 1) {
-      applyPendingSeek();
-    } else {
-      audio.addEventListener('loadedmetadata', applyPendingSeek, { once: true });
-      audio.addEventListener('canplay', applyPendingSeek, { once: true });
-    }
-
+    audio.onloadedmetadata = applyPendingSeek;
+    audio.oncanplay = applyPendingSeek;
     audio.onended = () => {
       if (gen !== this._audioGeneration) return;
       onEnded();
     };
     audio.onerror = () => {
       if (gen !== this._audioGeneration) return;
-      if (!triedFallback && fallbackUrl && fallbackUrl !== audio.src) {
+      if (!triedFallback && resolvedFallback && resolvedFallback !== audio.src) {
         triedFallback = true;
-        this._lastClipUrl = fallbackUrl;
-        audio.src = fallbackUrl;
+        this._lastClipUrl = fallbackUrl || resolvedFallback;
+        audio.src = resolvedFallback;
         audio.load();
         if (!this._isMuted && !this._paused && this._playbackRate <= 4.0) {
-          this._attemptPlay(audio);
+          this._attemptPlay(audio, resolvedFallback, onEnded, undefined, onTotalFailure);
         }
         return;
       }
-      if (onTotalFailure) {
-        onTotalFailure();
-      }
+      void this._playViaWebAudioFallback(
+        resolvedUrl,
+        Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec),
+        gen,
+        onEnded,
+        resolvedFallback,
+        onTotalFailure
+      );
     };
 
-    if (!audio.src) {
-      audio.src = url;
-    }
+    audio.src = resolvedUrl;
+    audio.load();
     this._activeAudio = audio;
     if (!this._isMuted && !this._paused && this._playbackRate <= 4.0) {
       acquireListenInterruption(this.coordinatorToken);
-      this._attemptPlay(audio);
+      this._attemptPlay(audio, resolvedUrl, onEnded, resolvedFallback, onTotalFailure);
     }
   }
 
-  private _attemptPlay(audio: HTMLAudioElement): void {
+  private _attemptPlay(
+    audio: HTMLAudioElement,
+    resolvedUrl?: string,
+    onEnded?: () => void,
+    resolvedFallback?: string,
+    onTotalFailure?: () => void
+  ): void {
     const gen = this._audioGeneration;
+    this._playPromisePendingGen = gen;
     try {
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
+            if (this._playPromisePendingGen === gen) {
+              this._playPromisePendingGen = 0;
+            }
             if (gen === this._audioGeneration) {
               this._autoplayBlocked = false;
+              _gesturePrimed = true;
               const targetSeek = Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec);
               if (
                 targetSeek > 0.2 &&
@@ -2283,24 +2590,49 @@ export class LivePrayerAudioSequencer {
               ) {
                 this._seekElementSafely(audio, targetSeek);
               }
-              this._syncPoseSnapshot();
+              this._syncPoseSnapshot(true);
             }
           })
           .catch((err) => {
+            if (this._playPromisePendingGen === gen) {
+              this._playPromisePendingGen = 0;
+            }
             if (gen !== this._audioGeneration) return;
             const name = err?.name || '';
-            if (name === 'NotAllowedError') {
+            const msg = String(err?.message || '');
+            if (name === 'NotAllowedError' || msg.toLowerCase().includes('user didn')) {
+              const ctx = getSharedAudioContext();
+              if (ctx && ctx.state === 'running' && resolvedUrl && onEnded) {
+                void this._playViaWebAudioFallback(
+                  resolvedUrl,
+                  Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec),
+                  gen,
+                  onEnded,
+                  resolvedFallback,
+                  onTotalFailure
+                ).then((ok) => {
+                  if (!ok && gen === this._audioGeneration) {
+                    this._autoplayBlocked = true;
+                    this._syncPoseSnapshot(true);
+                  }
+                });
+                return;
+              }
               this._autoplayBlocked = true;
-              this._syncPoseSnapshot();
+              this._syncPoseSnapshot(true);
             }
           });
+      } else {
+        this._playPromisePendingGen = 0;
       }
     } catch {
+      this._playPromisePendingGen = 0;
       this._autoplayBlocked = true;
+      this._syncPoseSnapshot(true);
     }
   }
 
-  private _syncPoseSnapshot(): void {
+  private _syncPoseSnapshot(notifyIfChanged: boolean = false): void {
     const active = this.isPrayerSequenceRunning();
     let audioProgress = 0;
     if (this._stepDurationSec > 0.05) {
@@ -2324,6 +2656,9 @@ export class LivePrayerAudioSequencer {
       }
     }
 
+    const prevBlocked = this._poseSnap.autoplayBlocked;
+    const prevMuted = this._poseSnap.isMuted;
+
     this._poseSnap = {
       active,
       haram: this.haram,
@@ -2338,5 +2673,14 @@ export class LivePrayerAudioSequencer {
       isMuted: this._isMuted,
       autoplayBlocked: this._autoplayBlocked,
     };
+
+    if (
+      (notifyIfChanged || prevBlocked !== this._autoplayBlocked || prevMuted !== this._isMuted) &&
+      this._stateChangeCallback
+    ) {
+      try {
+        this._stateChangeCallback();
+      } catch {}
+    }
   }
 }

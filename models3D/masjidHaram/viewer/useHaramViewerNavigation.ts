@@ -991,10 +991,10 @@ export const useHaramViewerNavigation = ({
     bumpActivityRef.current?.();
   }, []);
 
-  const handleUnlockMakkahAudio = useCallback(() => {
+  const handleUnlockMakkahAudio = useCallback((forceUnmute = false) => {
     const h = sceneHandlesRef.current?.makkahLivePrayer;
     if (!h) return;
-    h.unlockAudio();
+    h.unlockAudio(forceUnmute);
     bumpActivityRef.current?.();
   }, []);
 

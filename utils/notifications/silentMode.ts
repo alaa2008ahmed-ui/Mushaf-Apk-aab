@@ -59,6 +59,7 @@ interface AutoSilentPluginInterface {
   addListener?(eventName: 'quranPlaybackStopped', listenerFunc: () => void): Promise<PluginListenerHandle>;
   addListener?(eventName: 'tonePlaybackEnded', listenerFunc: () => void): Promise<PluginListenerHandle>;
   addListener?(eventName: 'adhanPlaybackStateChanged', listenerFunc: (data: { isPlaying: boolean }) => void): Promise<PluginListenerHandle>;
+  addListener?(eventName: 'torchStateChanged', listenerFunc: (data: { enabled?: boolean }) => void): Promise<PluginListenerHandle>;
   scheduleAdhanAlarms?(options: { alarms: ScheduledAdhanAlarm[] }): Promise<{ success: boolean; count?: number }>;
   cancelAdhanAlarms?(): Promise<{ success: boolean }>;
   scheduleIqamaAlarms?(options: { alarms: ScheduledIqamaAlarm[] }): Promise<{ success: boolean; count?: number }>;
@@ -69,8 +70,12 @@ interface AutoSilentPluginInterface {
   setPersistentNotificationEnabled(options: { enabled: boolean }): Promise<{ success: boolean; enabled: boolean }>;
   checkBatteryOptimization(): Promise<{ isIgnoring: boolean }>;
   requestBatteryOptimization(): Promise<void>;
+  openAppSettings?(): Promise<void>;
   openAppNotificationSettings?(): Promise<{ success: boolean }>;
   openLocationSettings?(): Promise<{ success: boolean; error?: string }>;
+  checkTorchAvailability?(): Promise<{ available: boolean; cameraId?: string; enabled?: boolean }>;
+  setTorchEnabled?(options: { enabled: boolean }): Promise<{ success: boolean; enabled?: boolean; reason?: string; error?: string }>;
+  syncDailyWird?(): Promise<void>;
   setAlertVolume?(options: { volume: number }): Promise<{ success: boolean; volume: number }>;
   playTone(options: { path: string; volume?: number }): Promise<{ success: boolean; fallbackNeeded?: boolean; error?: string; volume?: number }>;
   stopTone(): Promise<{ success: boolean }>;

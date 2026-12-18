@@ -274,6 +274,7 @@ export interface CrowdCharacterGeometries {
   cShemaghGeo: THREE.BufferGeometry;
   cAgalGeo: THREE.BufferGeometry;
   cSeatedLowerGeo: THREE.BufferGeometry;
+  cFemaleKneelingAbayaGeo: THREE.BufferGeometry;
   wcThighGeo: THREE.BufferGeometry;
   wcSeatedCalfGeo: THREE.BufferGeometry;
   wcSeatedArmGeo: THREE.BufferGeometry;
@@ -1716,6 +1717,35 @@ function createLowerAbayaSkirtGeometry(): THREE.BufferGeometry {
   parts.push(underFunnel);
 
   return mergeSculptedParts(parts);
+}
+
+/**
+ * Sleek, non-bulbous contoured kneeling/sujud Abaya wrap following folded thighs, knees,
+ * and tucked shins (width ~0.34m, hip height 0.23m sloping down to 0.09m at knees).
+ */
+function createFemaleKneelingAbayaGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.20, 0.008);
+  shape.lineTo(0.23, 0.008);
+  shape.quadraticCurveTo(0.255, 0.055, 0.235, 0.098);
+  shape.lineTo(0.01, 0.228);
+  shape.quadraticCurveTo(-0.075, 0.242, -0.145, 0.222);
+  shape.quadraticCurveTo(-0.195, 0.145, -0.21, 0.065);
+  shape.closePath();
+
+  const innerW = 0.27;
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: innerW,
+    bevelEnabled: true,
+    bevelThickness: 0.032,
+    bevelSize: 0.024,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  g.translate(0, 0, -innerW * 0.5);
+  g.rotateY(-Math.PI * 0.5);
+  g.computeVertexNormals();
+  return g;
 }
 
 /**
@@ -4821,19 +4851,20 @@ export function createCrowdCharacterGeometries(
   const cShemaghGeo = track(crowdShemagh);
   const cAgalGeo = track(crowdAgal);
 
-  // Sculpted Folded Lower Cushion for seated / praying / Quran-reading worshippers
+  // Compact folded seated cushion for cross-legged carpet worshippers (non-bulbous, hip-height <= 0.22m)
   const cSeatedLowerProfile = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.285, 0.025),
-    new THREE.Vector2(0.265, 0.14),
-    new THREE.Vector2(0.215, 0.27),
-    new THREE.Vector2(0.175, 0.365),
-    new THREE.Vector2(0.0, 0.375),
+    new THREE.Vector2(0.215, 0.015),
+    new THREE.Vector2(0.208, 0.095),
+    new THREE.Vector2(0.175, 0.185),
+    new THREE.Vector2(0.142, 0.222),
+    new THREE.Vector2(0.0, 0.228),
   ];
   const cSeatedLowerGeo = track(
-    applyClothFolds(new THREE.LatheGeometry(cSeatedLowerProfile, 12), 9, 0.011, 8, 0.02, 0.36)
+    applyClothFolds(new THREE.LatheGeometry(cSeatedLowerProfile, 12), 7, 0.005, 6, 0.015, 0.22)
   );
-  cSeatedLowerGeo.scale(1.08, 1, 1.24);
+  cSeatedLowerGeo.scale(1.02, 1, 1.04);
+  const cFemaleKneelingAbayaGeo = track(createFemaleKneelingAbayaGeometry());
 
   // Contoured anatomical limbs for wheelchair & electric-cart characters (smooth Lathe curves, zero raw cylinders)
   const wcThighGeo = track(
@@ -5030,6 +5061,7 @@ export function createCrowdCharacterGeometries(
     cShemaghGeo,
     cAgalGeo,
     cSeatedLowerGeo,
+    cFemaleKneelingAbayaGeo,
     wcThighGeo,
     wcSeatedCalfGeo,
     wcSeatedArmGeo,
@@ -5263,14 +5295,14 @@ export function createLowDetailCrowdCharacterGeometries(
       const g = new THREE.LatheGeometry(
         [
           new THREE.Vector2(0.0, 0.0),
-          new THREE.Vector2(0.285, 0.025),
-          new THREE.Vector2(0.235, 0.24),
-          new THREE.Vector2(0.175, 0.365),
-          new THREE.Vector2(0.0, 0.375),
+          new THREE.Vector2(0.215, 0.015),
+          new THREE.Vector2(0.188, 0.15),
+          new THREE.Vector2(0.142, 0.222),
+          new THREE.Vector2(0.0, 0.228),
         ],
         8
       );
-      g.scale(1.08, 1, 1.24);
+      g.scale(1.02, 1, 1.04);
       return g;
     })()
   );

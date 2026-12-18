@@ -47,8 +47,8 @@ const MiniProgressCircle: React.FC<MiniProgressCircleProps> = ({
       className="shrink-0 block"
       role="img"
       aria-label={label}
-      title={label}
     >
+      <title>{label}</title>
       <circle
         cx={cx}
         cy={cy}
@@ -443,7 +443,7 @@ export const HomeQuickTasbeehCard: React.FC<HomeQuickTasbeehCardProps> = ({
             className="w-full py-2 px-3 rounded-xl white-3d-card-btn font-bold text-xs flex items-center justify-between transition-all active:scale-[0.99] cursor-pointer hover:brightness-[1.02] shadow-xs"
           >
             <span className="truncate font-amiri text-xs sm:text-sm font-bold text-[#1C1917] dark:text-amber-100">
-              {getPhraseDisplay(currentDisplayPhrase, language)}
+              {getPhraseDisplay(currentDisplayPhrase, isEn ? 'en' : 'ar')}
             </span>
             <ChevronDown className={`w-4 h-4 shrink-0 text-[#1C1917] dark:text-amber-200 transition-transform duration-200 ${isDhikrMenuOpen ? 'rotate-180' : ''}`} />
           </button>
@@ -482,7 +482,7 @@ export const HomeQuickTasbeehCard: React.FC<HomeQuickTasbeehCardProps> = ({
                     }`}
                   >
                     <span className="font-amiri text-xs sm:text-sm truncate">
-                      {getPhraseDisplay(p.text, language)}
+                      {getPhraseDisplay(p.text, isEn ? 'en' : 'ar')}
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
                   </button>
@@ -553,7 +553,7 @@ export const HomeQuickTasbeehCard: React.FC<HomeQuickTasbeehCardProps> = ({
 
       <div className="w-full text-center py-2.5 px-3 mb-3 rounded-xl white-3d-card-btn shadow-xs select-none">
         <p className="text-sm sm:text-base font-bold text-[#1C1917] dark:text-amber-100 font-amiri leading-relaxed">
-          {getPhraseDisplay(currentDisplayPhrase, language)}
+          {getPhraseDisplay(currentDisplayPhrase, isEn ? 'en' : 'ar')}
         </p>
       </div>
 

@@ -150,7 +150,7 @@ export interface MadinahLivePrayerHandles {
   stopPreviewMode: () => void;
   toggleAudioMute: () => boolean;
   setAudioMuted: (muted: boolean) => void;
-  unlockAudio: () => void;
+  unlockAudio: (forceUnmute?: boolean) => void;
 }
 
 export interface NabawiSceneHandles {

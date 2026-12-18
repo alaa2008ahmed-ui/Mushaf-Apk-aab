@@ -12,15 +12,15 @@ export const PRE_ADHAN_ARRIVAL_SEC = 15 * 60; // Begin gradual gate inflow 15 mi
 export const POST_PRAYER_PEACE_SEC = 10;
 export const DESPAWN_DURATION_SEC = 20 * 60; // 20 minutes gradual post-Tasleem gate dispersal
 
-export const UMRAH_RESUME_AFTER_TASLEEM_SEC = 5 * 60; // Resume Tawaf & Sa'i gradually 5 minutes after Tasleem
 export const JANAZAH_START_AFTER_TASLEEM_SEC = 3 * 60; // Janazah prayer starts 3 minutes after Tasleem
 export const JANAZAH_DURATION_SEC = 64; // 4 consecutive Takbeers standing + brief Tasleem
+export const UMRAH_RESUME_AFTER_TASLEEM_SEC = JANAZAH_START_AFTER_TASLEEM_SEC + JANAZAH_DURATION_SEC + 1; // Resume Tawaf & Sa'i smoothly right after Janazah finishes
 
 const PREVIEW_PREP_DEFAULT_SEC = 48;
 const PREVIEW_DESPAWN_SEC = 60;
 const PREVIEW_JANAZAH_START_SEC = 25;
 const PREVIEW_JANAZAH_DURATION_SEC = 16;
-const PREVIEW_UMRAH_RESUME_SEC = 25;
+const PREVIEW_UMRAH_RESUME_SEC = PREVIEW_JANAZAH_START_SEC + PREVIEW_JANAZAH_DURATION_SEC;
 
 export const LIVE_UMRAH_CUTOFF_BEFORE_ADHAN_SEC = 60; // Keep Tawaf & Sa'i moving until 1 minute before Adhan
 export const LIVE_ADHAN_SLOWDOWN_SEC = 8.0;
@@ -582,8 +582,8 @@ export class MakkahPrayerSchedule {
           );
           const resumeU = Math.max(0, Math.min(1, (postElapsed - PREVIEW_UMRAH_RESUME_SEC) / resumeSpan));
           umrahPaused = false;
-          umrahSpeedScale = Math.min(1, 0.25 + 0.75 * Math.min(1, resumeU / 0.35));
-          umrahDensityScale = Math.min(1, 0.08 + 0.92 * resumeU);
+          umrahSpeedScale = Math.min(1, 0.30 + 0.70 * Math.min(1, resumeU / 0.35));
+          umrahDensityScale = Math.min(1, 0.28 + 0.72 * Math.pow(resumeU, 0.75));
         }
         if (
           postElapsed >= PREVIEW_JANAZAH_START_SEC &&
@@ -776,8 +776,8 @@ export class MakkahPrayerSchedule {
                 Math.min(1, (postElapsed - UMRAH_RESUME_AFTER_TASLEEM_SEC) / resumeSpan)
               );
               umrahPaused = false;
-              umrahSpeedScale = Math.min(1, 0.25 + 0.75 * Math.min(1, resumeU / 0.25));
-              umrahDensityScale = Math.min(1, 0.08 + 0.92 * resumeU);
+              umrahSpeedScale = Math.min(1, 0.30 + 0.70 * Math.min(1, resumeU / 0.25));
+              umrahDensityScale = Math.min(1, 0.28 + 0.72 * Math.pow(resumeU, 0.75));
             }
             if (
               postElapsed >= JANAZAH_START_AFTER_TASLEEM_SEC &&

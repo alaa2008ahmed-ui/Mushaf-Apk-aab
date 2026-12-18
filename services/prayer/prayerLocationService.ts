@@ -317,12 +317,12 @@ export const refreshDeviceLocation = ({
             onLocationResolved(newLoc, false);
             resolve();
         } catch (err) {
-            console.warn('Geolocation GPS failed or timed out, trying/relying on IP:', err);
             if (!ipResolved) {
                 const ok = await tryIP();
                 if (ok) {
                     resolve();
                 } else {
+                    console.warn('Geolocation GPS and IP fallback failed:', err);
                     if (isManualUserAction) {
                         onResetOffsetsOnly();
                     }

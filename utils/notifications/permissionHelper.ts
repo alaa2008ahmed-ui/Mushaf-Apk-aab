@@ -1,22 +1,10 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { VoiceRecorder } from 'capacitor-voice-recorder';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { Camera } from '@capacitor/camera';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
-
-interface AutoSilentPlugin {
-  checkDndPermission(): Promise<{ granted: boolean }>;
-  requestDndPermission(): Promise<void>;
-  openAppSettings(): Promise<void>;
-  openLocationSettings(): Promise<{ success?: boolean; error?: string }>;
-  setSilentNow(options: { silent: boolean; prayerName?: string }): Promise<void>;
-  checkTorchAvailability(): Promise<{ available: boolean; cameraId?: string; enabled?: boolean }>;
-  setTorchEnabled(options: { enabled: boolean }): Promise<{ success: boolean; enabled?: boolean; reason?: string; error?: string }>;
-  addListener?: (eventName: string, listenerFunc: (data: any) => void) => Promise<{ remove: () => Promise<void> }>;
-}
-
-const AutoSilentMode = registerPlugin<AutoSilentPlugin>('AutoSilentMode');
+import { AutoSilentMode } from './silentMode';
 
 /**
  * Check whether the physical device has a hardware flash unit via native Android Camera2.
@@ -24,7 +12,7 @@ const AutoSilentMode = registerPlugin<AutoSilentPlugin>('AutoSilentMode');
 export const checkNativeTorchAvailable = async (): Promise<{ available: boolean; enabled: boolean }> => {
   if (Capacitor.isNativePlatform()) {
     try {
-      const res = await AutoSilentMode.checkTorchAvailability();
+      const res = await AutoSilentMode.checkTorchAvailability?.();
       return {
         available: Boolean(res?.available),
         enabled: Boolean(res?.enabled),
@@ -44,7 +32,7 @@ export const setNativeTorchEnabled = async (
 ): Promise<{ success: boolean; enabled?: boolean; reason?: string; error?: string }> => {
   if (Capacitor.isNativePlatform()) {
     try {
-      return await AutoSilentMode.setTorchEnabled({ enabled });
+      return (await AutoSilentMode.setTorchEnabled?.({ enabled })) || { success: false, reason: 'UNAVAILABLE' };
     } catch (e: any) {
       console.warn('setNativeTorchEnabled error:', e);
       return { success: false, error: e?.message || 'Native torch call failed' };
@@ -88,7 +76,7 @@ export const subscribeNativeTorchState = (
 export const openAppSettings = async (): Promise<boolean> => {
   if (Capacitor.isNativePlatform()) {
     try {
-      await AutoSilentMode.openAppSettings();
+      await AutoSilentMode.openAppSettings?.();
       return true;
     } catch (e) {
       console.warn('Could not open app settings via AutoSilentMode:', e);
@@ -104,7 +92,7 @@ export const openAppSettings = async (): Promise<boolean> => {
 export const openLocationSettings = async (): Promise<boolean> => {
   if (Capacitor.isNativePlatform()) {
     try {
-      const res = await AutoSilentMode.openLocationSettings();
+      const res = await AutoSilentMode.openLocationSettings?.();
       if (res?.success !== false) {
         return true;
       }

@@ -340,7 +340,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const handleSajdahCardToggle = (checked: boolean) => {
         setShowSajdahCard(checked);
         if (isPerThemeReadingSettingsEnabled()) {
-            const scopeMode = isWirdMode ? 'wird' : isMemorizationMode ? 'memorization' : readingMode;
             savePerThemeReadingSettings({ showSajdahCard: checked }, scopeMode, effectiveStorageLandscape);
         } else {
             localStorage.setItem('show_sajdah_card' + modeSuffix, String(checked));
@@ -352,7 +351,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const handleHideToolbarsToggle = (checked: boolean) => {
         setIsHideToolbarsEnabled(checked);
         if (isPerThemeReadingSettingsEnabled()) {
-            const scopeMode = isWirdMode ? 'wird' : isMemorizationMode ? 'memorization' : readingMode;
             savePerThemeReadingSettings({ hideToolbarsEnabled: checked }, scopeMode, effectiveStorageLandscape);
         } else {
             localStorage.setItem('hide_toolbars_enabled' + modeSuffix, String(checked));
