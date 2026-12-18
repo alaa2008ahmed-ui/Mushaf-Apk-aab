@@ -984,7 +984,7 @@ export const ModernHomeView: React.FC<ModernHomeViewProps> = ({
   const handleShareWebUrl = async (e: React.MouseEvent) => {
     e.stopPropagation();
     const shareData = {
-      title: isEn ? 'Mushaf Ahmed & Laila Web App' : 'تطبيق Ahmed&Laila',
+      title: isEn ? 'Mushaf Ahmed & Laila Web App' : 'تطبيق مصحف أحمد وليلى',
       text: isEn
         ? `To open the app on your browser or iPhone, tap the link:\n${WEB_APP_URL}`
         : `لمشاهدة التطبيق على المتصفح أو الآيفون اضغط على الرابط التالي:\n${WEB_APP_URL}`,
@@ -1007,12 +1007,12 @@ export const ModernHomeView: React.FC<ModernHomeViewProps> = ({
   };
 
   const textToShare = isEn
-    ? (shareTextEn || `Noble Quran Ahmed & Laila - Ad-free Islamic Application: ${WEB_APP_URL}`)
-    : (shareTextAr || `تطبيق Ahmed&Laila - صدقة جارية، شامل وخالٍ تماماً من الإعلانات:\n${WEB_APP_URL}`);
+    ? (shareTextEn || `Mushaf Ahmed & Laila - Ad-free Islamic Application: ${WEB_APP_URL}`)
+    : (shareTextAr || `تطبيق مصحف أحمد وليلى - صدقة جارية، شامل وخالٍ تماماً من الإعلانات:\n${WEB_APP_URL}`);
 
   const handleShareAppGeneral = async () => {
     const shareData = {
-      title: isEn ? 'Mushaf Ahmed & Laila' : 'Ahmed&Laila',
+      title: isEn ? 'Mushaf Ahmed & Laila' : 'مصحف أحمد وليلى',
       text: textToShare,
     };
     if (Capacitor.isNativePlatform()) {

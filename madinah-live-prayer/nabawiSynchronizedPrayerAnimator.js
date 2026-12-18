@@ -469,25 +469,62 @@ export function isAuthenticPrayerStaticHold(
 
 function computeDepartTarget(dp, hasPostSunnah, isPreview) {
   const endDp = isPreview ? 0.94 : 0.96;
-  const earlyDp = isPreview ? 0.25 : 0.14; // ~3m mark before Janazah
-  if (!hasPostSunnah) {
-    if (dp <= earlyDp) {
-      return 0.30 * clamp01(dp / earlyDp);
+  const janazahStartDp = isPreview ? 15 / 60 : 170 / 1200; // 0.25 preview, ~0.1417 live
+  const janazahEndDp = isPreview ? 31 / 60 : 234 / 1200; // ~0.5167 preview, 0.195 live
+  const postJanazahSurgeEndDp = isPreview ? 0.65 : 0.235;
+
+  if (dp <= janazahStartDp) {
+    if (!hasPostSunnah) {
+      return 0.42 * clamp01(dp / janazahStartDp);
     }
-    return 0.30 + 0.70 * clamp01((dp - earlyDp) / (endDp - earlyDp));
-  }
-  const sunnahEndDp = isPreview ? 0.23 : 0.06;
-  const janazahEndDp = isPreview ? 0.55 : 0.20; // Hold majority during Sunnah Ba'diyyah & Janazah
-  if (dp <= sunnahEndDp) {
-    return 0.14 * clamp01(dp / sunnahEndDp);
-  }
-  if (dp <= earlyDp) {
-    return 0.14 + 0.14 * clamp01((dp - sunnahEndDp) / (earlyDp - sunnahEndDp));
+    const sunnahEndDp = isPreview ? 0.14 : 0.06;
+    if (dp <= sunnahEndDp) {
+      return 0.14 * clamp01(dp / sunnahEndDp);
+    }
+    return 0.14 + 0.28 * clamp01((dp - sunnahEndDp) / (janazahStartDp - sunnahEndDp));
   }
   if (dp <= janazahEndDp) {
-    return 0.28 + 0.14 * clamp01((dp - earlyDp) / (janazahEndDp - earlyDp));
+    // Hold Janazah cohorts [0.46..0.76] steady throughout Janazah prayer (zero mid-prayer departures)
+    return 0.42 + 0.03 * clamp01((dp - janazahStartDp) / (janazahEndDp - janazahStartDp));
   }
-  return 0.42 + 0.58 * clamp01((dp - janazahEndDp) / (endDp - janazahEndDp));
+  if (dp <= postJanazahSurgeEndDp) {
+    // Most Janazah worshippers [0.46..0.715] depart immediately after Janazah Tasleem
+    return 0.45 + 0.265 * clamp01((dp - janazahEndDp) / (postJanazahSurgeEndDp - janazahEndDp));
+  }
+  return 0.715 + 0.285 * clamp01((dp - postJanazahSurgeEndDp) / (endDp - postJanazahSurgeEndDp));
+}
+
+function getJanazahLifecycleTiming(state) {
+  const isPreview = Boolean(state.isPreview);
+  const janazahStartInDespawn = state.janazahStartInDespawnSec ?? (isPreview ? 15 : 170);
+  const janazahDur = state.janazahDurationSec || (isPreview ? 16 : 64);
+  const janazahDoneInDespawn = janazahStartInDespawn + janazahDur;
+  const preRiseDur = isPreview ? 1.2 : 2.2;
+  const unfoldPause = isPreview ? 0.35 : 0.75;
+  const sitDur = isPreview ? 1.75 : 2.8;
+  const sitLagStep = isPreview ? 0.20 : 0.32;
+  const postJanazahEnd = janazahDoneInDespawn + unfoldPause + sitLagStep * 3 + sitDur;
+  const despawnDur = Math.max(10, state.despawnDurationSec || (isPreview ? 60 : 1200));
+  const de =
+    state.despawnElapsedSec !== undefined
+      ? state.despawnElapsedSec
+      : clamp01(state.despawnProgress || 0) * despawnDur;
+  return {
+    isPreview,
+    de,
+    janazahStartInDespawn,
+    janazahDur,
+    janazahDoneInDespawn,
+    preRiseDur,
+    unfoldPause,
+    sitDur,
+    sitLagStep,
+    postJanazahEnd,
+    inWindow:
+      state.phase === 'DESPAWNING' &&
+      (Boolean(state.janazahActive) ||
+        (de >= janazahStartInDespawn - preRiseDur - 0.1 && de <= postJanazahEnd + 0.2)),
+  };
 }
 
 /**
@@ -530,7 +567,11 @@ export function evaluateJanazahPose(
       const p = dt / raiseWindow;
       const amt = p < 0.42 ? cubicEaseInOut(0, 1, p / 0.42) : 1 - cubicEaseInOut(0, 1, (p - 0.42) / 0.58);
       out.takbirRaise = amt;
-      out.qiyamFold = 1 - amt * 0.85;
+      if (i === 0) {
+        out.qiyamFold = p < 0.42 ? 0 : cubicEaseInOut(0, 1, (p - 0.42) / 0.58);
+      } else {
+        out.qiyamFold = 1 - amt * 0.85;
+      }
       out.rakahIndex = i + 1;
       out.rukn = 'janazah_takbir';
       return out;
@@ -645,24 +686,62 @@ function evaluateCohortLifecyclePose(cohortIdx, state, out, oscTime) {
   }
 
   if (state.phase === 'DESPAWNING') {
-    const isPreview = Boolean(state.isPreview);
+    const jt = getJanazahLifecycleTiming(state);
+    const isPreview = jt.isPreview;
+    const isJanazahCohort =
+      cohortIdx === 0 || cohortIdx === 2 || cohortIdx === 3 || cohortIdx === 4;
+    const lagStep = cohortIdx === 0 ? 0 : cohortIdx - 1;
+
     // During Janazah prayer (+3 min after Tasleem), Imam/front core (cohort 0) leads at 0.00s lag
     // and cohorts 2, 3, 4 follow standing in sync (4 Takbeers, no ruku/sujood)
-    if (state.janazahActive && (cohortIdx === 0 || cohortIdx === 2 || cohortIdx === 3 || cohortIdx === 4)) {
-      const lagStep = cohortIdx === 0 ? 0 : cohortIdx - 1;
+    if (state.janazahActive && isJanazahCohort) {
       const lag = lagStep * (isPreview ? 0.08 : 0.18);
       const jElapsed = Math.max(0, (state.janazahElapsedSec || 0) - lag);
       const jDur = state.janazahDurationSec || (isPreview ? 16 : 64);
       evaluateJanazahPose(jElapsed, jDur, out, oscTime);
       return out;
     }
+
+    const de = jt.de;
+    if (isJanazahCohort) {
+      // Smooth calm stand-up right before Janazah begins
+      if (de >= jt.janazahStartInDespawn - jt.preRiseDur && de < jt.janazahStartInDespawn) {
+        const riseLag = lagStep * (isPreview ? 0.08 : 0.18);
+        const riseStart = jt.janazahStartInDespawn - jt.preRiseDur + riseLag * 0.5;
+        const riseSpan = Math.max(0.4, jt.janazahStartInDespawn - riseStart);
+        const sb = clamp01((de - riseStart) / riseSpan);
+        evaluateAuthenticNabawiCongregationPose(0, 2, out, oscTime, 'PREP_STAND', sb);
+        out.qiyamFold = 0;
+        out.rukn = 'janazah_stand';
+        return out;
+      }
+
+      // Smooth & calm sit-down after Janazah Tasleem for remaining worshippers
+      if (de >= jt.janazahDoneInDespawn && de < jt.postJanazahEnd) {
+        const postJanazahSec = de - jt.janazahDoneInDespawn;
+        const sitLag = lagStep * jt.sitLagStep;
+        const localPost = Math.max(0, postJanazahSec - sitLag);
+        if (localPost < jt.unfoldPause) {
+          evaluateAuthenticNabawiCongregationPose(0, 2, out, oscTime, 'PREP_STAND', 1.0);
+          out.qiyamFold = 1.0 - cubicEaseInOut(0, 1, clamp01(localPost / jt.unfoldPause));
+          out.rukn = 'post_janazah_stand';
+          return out;
+        }
+        const sitFrac = clamp01((localPost - jt.unfoldPause) / jt.sitDur);
+        const sb = 1.0 - sitFrac;
+        evaluateAuthenticNabawiCongregationPose(0, 2, out, oscTime, 'PREP_STAND', sb);
+        out.qiyamFold = 0;
+        out.rukn = sitFrac < 0.88 ? 'post_janazah_sit' : 'dispersing';
+        return out;
+      }
+    }
+
     const postSunnahRakahs = state.postSunnahRakahs || 0;
     if (postSunnahRakahs <= 0 || cohortIdx === 5) {
       evaluateAuthenticNabawiCongregationPose(0, 2, out, oscTime, 'PREP_SIT', 1);
       out.rukn = 'dispersing';
       return out;
     }
-    const de = state.despawnElapsedSec ?? 0;
     const s0 = isPreview ? cohortIdx * 0.22 : cohortIdx * 0.35;
     const riseDur = isPreview ? 0.7 : 1.4;
     const sunnahDur = isPreview ? 11.8 : 62.0;
@@ -1424,6 +1503,7 @@ export class NabawiSynchronizedPrayerAnimator {
     this._isPreAdhan = false;
     this._activePrayerId = 'dhuhr';
     this._cohortSitOnArrive = new Uint8Array(WAVE_BUCKET_COUNT);
+    this._cohortStandFrac = new Float32Array(WAVE_BUCKET_COUNT);
 
     // Object-pooled GPU walking crowd buffers
     this._walkerGroup = null;
@@ -2948,7 +3028,8 @@ export class NabawiSynchronizedPrayerAnimator {
     const departTarget = computeDepartTarget(despawnProgress, hasPostSunnah, isPreview);
 
     let spawnedThisFrame = 0;
-    const maxDepartBurst = despawnProgress > 0.78 ? 85 : 42;
+    const maxDepartBurst =
+      despawnProgress > 0.78 || (departTarget >= 0.45 && departTarget <= 0.74) ? 110 : 42;
 
     while (
       this._departCursor < N &&
@@ -2966,13 +3047,15 @@ export class NabawiSynchronizedPrayerAnimator {
         if (this._nearFlags && this._nearFlags[s] === 1) {
           this._needNearRefresh = true;
         }
+        const cIdx = layout.cohort ? layout.cohort[s] : 0;
+        const standFrac = this._cohortStandFrac ? this._cohortStandFrac[cIdx] : 0.0;
         this._acquireWalkerForSlot(
           s,
           2,
           layout.x[s],
           layout.z[s],
           layout.yaw[s],
-          0.0
+          standFrac
         );
         spawnedThisFrame++;
       }
@@ -3541,13 +3624,20 @@ export class NabawiSynchronizedPrayerAnimator {
     this._activePrayerId = prayerId;
     this._isPreAdhan = Boolean(state.isPreAdhan);
 
-    // Cache cohort arrival sit/stand intent for incoming walkers
+    // Cache cohort arrival sit/stand intent and current standing fraction for incoming/exiting walkers
+    const janazahLifecycle = getJanazahLifecycleTiming(state);
     for (let c = 0; c < WAVE_BUCKET_COUNT; c++) {
       if (state.phase === 'ADHAN_PREPARATION') {
         evaluateCohortLifecyclePose(c, state, _tier1Pose, state.elapsedSec);
         this._cohortSitOnArrive[c] = _tier1Pose.kneelAmt > 0.5 ? 1 : 0;
+        this._cohortStandFrac[c] = clamp01(1.0 - _tier1Pose.kneelAmt);
+      } else if (state.phase === 'DESPAWNING') {
+        evaluateCohortLifecyclePose(c, state, _tier1Pose, state.elapsedSec);
+        this._cohortSitOnArrive[c] = 0;
+        this._cohortStandFrac[c] = clamp01(1.0 - _tier1Pose.kneelAmt);
       } else {
         this._cohortSitOnArrive[c] = 0;
+        this._cohortStandFrac[c] = 0;
       }
     }
 
@@ -3579,9 +3669,10 @@ export class NabawiSynchronizedPrayerAnimator {
       state.phase === 'PRAYING' &&
       Boolean(state.audioPoseState?.active) &&
       state.audioPoseState.stepKind === 'iqamah';
+    const inJanazahWindow = janazahLifecycle.inWindow;
     const useCohortBuckets =
       state.phase === 'ADHAN_PREPARATION' ||
-      (state.phase === 'DESPAWNING' && (hasPostSunnah || Boolean(state.janazahActive)));
+      (state.phase === 'DESPAWNING' && (hasPostSunnah || inJanazahWindow));
     this._uniforms.uUseCohort.value = isIqamahAudio ? 2.0 : useCohortBuckets ? 1.0 : 0.0;
 
     // 1. Update Tier 1 Wave-Bucket / Cohort Skeletal Uniforms (skip redundant work on static holds)
@@ -3590,7 +3681,7 @@ export class NabawiSynchronizedPrayerAnimator {
     const isStaticHold =
       (state.phase === 'ADHAN_PREPARATION' && (state.isPreAdhan || state.isAdhanActive)) ||
       state.phase === 'POST_PRAYER_PEACE' ||
-      (state.phase === 'DESPAWNING' && !hasPostSunnah && !state.janazahActive) ||
+      (state.phase === 'DESPAWNING' && !hasPostSunnah && !inJanazahWindow) ||
       (state.phase === 'PRAYING' &&
         isAuthenticPrayerStaticHold(
           state.phase,
@@ -3851,7 +3942,7 @@ export class NabawiSynchronizedPrayerAnimator {
     } else if (phase === 'POST_PRAYER_PEACE') {
       isStaticHoldPose = true;
       staticSig = `POST_PEACE|${rakahs}`;
-    } else if (phase === 'DESPAWNING' && !hasPostSunnah && !state.janazahActive) {
+    } else if (phase === 'DESPAWNING' && !hasPostSunnah && !getJanazahLifecycleTiming(state).inWindow) {
       isStaticHoldPose = true;
       staticSig = 'DESPAWNING_SIT_STATIC';
     }
@@ -3906,17 +3997,7 @@ export class NabawiSynchronizedPrayerAnimator {
 
       if (useCohortPoses) {
         if (state.phase === 'DESPAWNING' && layout.isImam && layout.isImam[s] === 1) {
-          if (state.janazahActive) {
-            evaluateJanazahPose(
-              state.janazahElapsedSec || 0,
-              state.janazahDurationSec || (state.isPreview ? 16 : 64),
-              _tier0Pose,
-              elapsedSec
-            );
-          } else {
-            evaluateAuthenticNabawiCongregationPose(0, 2, _tier0Pose, elapsedSec, 'POST_PEACE', 1);
-            _tier0Pose.rukn = 'post_peace';
-          }
+          evaluateCohortLifecyclePose(0, state, _tier0Pose, elapsedSec);
         } else {
           const cohortIdx = layout.cohort ? layout.cohort[s] : 0;
           evaluateCohortLifecyclePose(cohortIdx, state, _tier0Pose, elapsedSec + (s % 13) * 0.23);
