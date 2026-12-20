@@ -28,6 +28,12 @@ import {
   releaseListenInterruption,
 } from '../../../utils/audio/listenAudioCoordinator';
 import {
+  addNativeToneEndedListener,
+  playNativeTone,
+  stopNativeTone,
+} from '../../../utils/notifications/silentMode';
+import { getStoredAlertVolume } from '../../../utils/prayerAndWorship/prayerTimesUtils';
+import {
   createEmptySalahPose,
   type PrayerRakahCount,
   type UnifiedSalahPose,
@@ -239,6 +245,20 @@ let _gesturePrimed = false;
 let _gestureListenersAttached = false;
 const _sharedAudioBufferCache = new Map<string, AudioBuffer>();
 const _registeredSequencers = new Set<LivePrayerAudioSequencer>();
+let _nativeToneEndedListenerAttached = false;
+
+function ensureNativeToneEndedListener(): void {
+  if (_nativeToneEndedListenerAttached || typeof window === 'undefined') return;
+  if (Capacitor.getPlatform() !== 'android') return;
+  _nativeToneEndedListenerAttached = true;
+  void addNativeToneEndedListener(() => {
+    _registeredSequencers.forEach((seq) => {
+      seq._onNativeTonePlaybackEnded();
+    });
+  }).catch(() => {
+    _nativeToneEndedListenerAttached = false;
+  });
+}
 
 function getSharedPersistentAudio(): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') return null;
@@ -331,7 +351,7 @@ function ensureGlobalGestureUnlockListeners(): void {
 // Measured exact MP3 durations (seconds) from public/assets/audio/
 const CLIP_DURATIONS = {
   makkah: {
-    adhan: 133.33,
+    adhan: 133.36,
     iqamah: 48.29,
     taswiyah: 8.33,
     takbir: 7.22,
@@ -339,7 +359,7 @@ const CLIP_DURATIONS = {
     tasleem: 21.84,
   },
   madinah: {
-    adhan: 186.15,
+    adhan: 186.17,
     iqamah: 48.29,
     taswiyah: 8.33,
     takbir: 6.46,
@@ -347,6 +367,23 @@ const CLIP_DURATIONS = {
     tasleem: 21.84,
   },
 } as const;
+
+// Prayer Times Adhan tracks (same files defined in data/prayerAndApp/prayerTimesData.ts -> internetTones
+// and stored in android/app/src/main/res/raw/ by scripts/prepare-android-audio.cjs)
+const PRAYER_TIMES_ADHAN_CHAIN: Record<HaramLocation, string[]> = {
+  makkah: [
+    '/assets/audio/azan1.mp3',
+    '/assets/audio/azan2.mp3',
+    '/assets/audio/azan3.mp3',
+    '/assets/audio/azan4.mp3',
+  ],
+  madinah: [
+    '/assets/audio/azan2.mp3',
+    '/assets/audio/azan1.mp3',
+    '/assets/audio/azan3.mp3',
+    '/assets/audio/azan4.mp3',
+  ],
+};
 
 const URLS = {
   makkah: {
@@ -1211,6 +1248,14 @@ export class LivePrayerAudioSequencer {
   private _webAudioSource: AudioBufferSourceNode | null = null;
   private _webAudioGain: GainNode | null = null;
   private _webAudioPlayingUrl = '';
+  private _webAudioLoadingGen = 0;
+
+  // Android native MediaPlayer state (reads Prayer Times azan1-4.mp3 directly from res/raw/)
+  private _nativeAdhanActive = false;
+  private _nativeAdhanLoading = false;
+  private _nativeAdhanWindowKey = '';
+  private _ignoreNativeEndedUntilMs = 0;
+  private _lastRetryAttemptMs = 0;
 
   private _isMuted = false;
   private _paused = false;
@@ -1289,9 +1334,11 @@ export class LivePrayerAudioSequencer {
 
     _registeredSequencers.add(this);
     ensureGlobalGestureUnlockListeners();
+    ensureNativeToneEndedListener();
 
-    // Prelight Adhan MP3 in browser cache + Makkah Tasleem and shared Ameen audio cleanly
-    if (typeof Audio !== 'undefined') {
+    // Prelight Adhan MP3 in browser cache on non-Android web platforms
+    // (on Android APK, azan1-4.mp3 live in res/raw/ and are played natively via playNativeTone)
+    if (typeof Audio !== 'undefined' && Capacitor.getPlatform() !== 'android') {
       try {
         const adhanProbe = new Audio();
         adhanProbe.preload = 'metadata';
@@ -1334,11 +1381,24 @@ export class LivePrayerAudioSequencer {
     }
   }
 
+  public _onNativeTonePlaybackEnded(): void {
+    if (!this._nativeAdhanActive) return;
+    if (Date.now() < this._ignoreNativeEndedUntilMs) return;
+    const winKey = this._nativeAdhanWindowKey;
+    this._nativeAdhanActive = false;
+    this._nativeAdhanLoading = false;
+    this._nativeAdhanWindowKey = '';
+    if (winKey) {
+      this._onAdhanEnded(winKey);
+    }
+  }
+
   public setMuted(muted: boolean): void {
     const next = Boolean(muted);
     if (this._isMuted === next) return;
     this._isMuted = next;
     if (next) {
+      this._stopNativeAdhan();
       if (this._activeAudio) {
         try {
           this._activeAudio.muted = true;
@@ -1371,6 +1431,10 @@ export class LivePrayerAudioSequencer {
       }
       return;
     }
+    if (this._nativeAdhanActive || this._nativeAdhanLoading) {
+      this._autoplayBlocked = false;
+      return;
+    }
     primeSharedAudioFromGesture();
     if (this._lastLiveSyncTarget || this._activeAudio) {
       this._resumeAndSeekCurrentLiveAudio();
@@ -1380,8 +1444,103 @@ export class LivePrayerAudioSequencer {
     this._syncPoseSnapshot(true);
   }
 
+  private _stopNativeAdhan(): void {
+    if (!this._nativeAdhanActive && !this._nativeAdhanLoading) return;
+    this._ignoreNativeEndedUntilMs = Date.now() + 1000;
+    this._nativeAdhanActive = false;
+    this._nativeAdhanLoading = false;
+    this._nativeAdhanWindowKey = '';
+    if (Capacitor.getPlatform() === 'android') {
+      void stopNativeTone().catch(() => {});
+    }
+  }
+
+  private _playAdhanWithPrayerTimesPipeline(windowKey: string, offsetSec: number): void {
+    const safeOffset = Math.max(0, offsetSec);
+    const adhanUrls = PRAYER_TIMES_ADHAN_CHAIN[this.haram];
+    const primaryUrl = adhanUrls[0] || URLS[this.haram].adhan;
+    const fallbackUrl = adhanUrls[1] || URLS[this.haram].adhan;
+    const onAdhanDone = () => this._onAdhanEnded(windowKey);
+
+    this._lastRetryAttemptMs = Date.now();
+
+    if (Capacitor.getPlatform() === 'android') {
+      this._audioGeneration++;
+      const gen = this._audioGeneration;
+      this._stopActiveAudioElement();
+      this._lastClipUrl = primaryUrl;
+      this._lastClipFallbackUrl = fallbackUrl;
+      this._pendingSeekSec = safeOffset;
+      this._nativeAdhanLoading = true;
+      this._nativeAdhanActive = false;
+      this._nativeAdhanWindowKey = windowKey;
+      this._autoplayBlocked = false;
+      acquireListenInterruption(this.coordinatorToken);
+
+      const storedVol = getStoredAlertVolume();
+      const effectiveVol = storedVol > 0 ? storedVol : 100;
+      const startOffsetMs = Math.round(safeOffset * 1000);
+
+      void (async () => {
+        for (const candidate of adhanUrls) {
+          if (gen !== this._audioGeneration || this._isMuted || this._paused || this._playbackRate > 4.0) {
+            if (gen === this._audioGeneration) {
+              this._nativeAdhanLoading = false;
+              this._nativeAdhanWindowKey = '';
+            }
+            return;
+          }
+          const played = await playNativeTone(candidate, effectiveVol, startOffsetMs);
+          if (gen !== this._audioGeneration || this._isMuted || this._paused || this._playbackRate > 4.0) {
+            if (played) {
+              this._ignoreNativeEndedUntilMs = Date.now() + 1000;
+              void stopNativeTone().catch(() => {});
+            }
+            if (gen === this._audioGeneration) {
+              this._nativeAdhanLoading = false;
+              this._nativeAdhanWindowKey = '';
+            }
+            return;
+          }
+          if (played) {
+            this._nativeAdhanLoading = false;
+            this._nativeAdhanActive = true;
+            this._nativeAdhanWindowKey = windowKey;
+            this._lastClipUrl = candidate;
+            this._autoplayBlocked = false;
+            this._syncPoseSnapshot(true);
+            return;
+          }
+        }
+
+        // Fallback if native res/raw playback somehow returns false
+        if (gen !== this._audioGeneration || this._isMuted || this._paused || this._playbackRate > 4.0) {
+          return;
+        }
+        this._nativeAdhanLoading = false;
+        this._nativeAdhanActive = false;
+        this._nativeAdhanWindowKey = '';
+        this._playAudioUrl(primaryUrl, safeOffset, onAdhanDone, fallbackUrl);
+      })();
+      return;
+    }
+
+    this._playAudioUrl(primaryUrl, safeOffset, onAdhanDone, fallbackUrl);
+  }
+
   private _resumeAndSeekCurrentLiveAudio(): void {
     if (this._paused || this._isMuted || this._playbackRate > 4.0) return;
+
+    // Never interrupt an already-active or loading native/WebAudio playback
+    if (
+      this._nativeAdhanActive ||
+      this._nativeAdhanLoading ||
+      this._webAudioSource ||
+      this._webAudioLoadingGen === this._audioGeneration ||
+      this._playPromisePendingGen === this._audioGeneration
+    ) {
+      return;
+    }
 
     // Re-sync target first if a live timeline is active
     if (this._lastLiveSyncTarget) {
@@ -1389,10 +1548,16 @@ export class LivePrayerAudioSequencer {
         const target = this._lastLiveSyncTarget;
         const dur = getAdhanClipDurationSec(this.haram);
         if (target.elapsedSec >= 0 && target.elapsedSec < dur - 0.15) {
+          if (Capacitor.getPlatform() === 'android') {
+            this._playAdhanWithPrayerTimesPipeline(target.windowKey, target.elapsedSec);
+            return;
+          }
+          const adhanUrls = PRAYER_TIMES_ADHAN_CHAIN[this.haram];
           this._seekOrStartClip(
-            URLS[this.haram].adhan,
+            adhanUrls[0] || URLS[this.haram].adhan,
             target.elapsedSec,
-            () => this._onAdhanEnded(target.windowKey)
+            () => this._onAdhanEnded(target.windowKey),
+            adhanUrls[1]
           );
         }
         return;
@@ -1461,14 +1626,22 @@ export class LivePrayerAudioSequencer {
     const next = Boolean(paused);
     if (this._paused === next) return;
     this._paused = next;
-    if (this._activeAudio) {
-      try {
-        if (next) {
+    if (next) {
+      this._stopNativeAdhan();
+      this._stopWebAudioSource();
+      if (this._activeAudio) {
+        try {
           this._activeAudio.pause();
-        } else if (this._activeAudio.src && !this._isMuted && this._playbackRate <= 4.0) {
-          this._attemptPlay(this._activeAudio);
-        }
-      } catch {}
+        } catch {}
+      }
+    } else if (!this._isMuted && this._playbackRate <= 4.0) {
+      if (this._lastLiveSyncTarget?.mode === 'adhan') {
+        this._resumeAndSeekCurrentLiveAudio();
+      } else if (this._activeAudio && this._activeAudio.src) {
+        this._attemptPlay(this._activeAudio);
+      } else {
+        this._resumeAndSeekCurrentLiveAudio();
+      }
     }
   }
 
@@ -1477,6 +1650,10 @@ export class LivePrayerAudioSequencer {
     const prevWasFast = this._playbackRate > 4.0;
     this._playbackRate = rawRate;
     const isFast = rawRate > 4.0;
+    if (isFast) {
+      this._stopNativeAdhan();
+      this._stopWebAudioSource();
+    }
     if (this._activeAudio) {
       try {
         if (isFast) {
@@ -1489,6 +1666,8 @@ export class LivePrayerAudioSequencer {
           }
         }
       } catch {}
+    } else if (prevWasFast && !isFast && !this._paused && !this._isMuted && !this._autoplayBlocked) {
+      this._resumeAndSeekCurrentLiveAudio();
     }
   }
 
@@ -1609,22 +1788,28 @@ export class LivePrayerAudioSequencer {
       this._stepElapsedSec = elapsed;
       this._currentExpectedAudioOffsetSec = elapsed;
 
-      this._playAudioUrl(URLS[this.haram].adhan, elapsed, () =>
-        this._onAdhanEnded(windowKey)
-      );
+      this._playAdhanWithPrayerTimesPipeline(windowKey, elapsed);
     } else {
       this._stepElapsedSec = elapsed;
       this._currentExpectedAudioOffsetSec = elapsed;
-      this._syncAudioDriftIfPlaying(elapsed);
+      if (!this._nativeAdhanActive && !this._nativeAdhanLoading) {
+        this._syncAudioDriftIfPlaying(elapsed);
+      }
+      const nowMs = Date.now();
       if (
         !this._isMuted &&
         !this._paused &&
         !this._autoplayBlocked &&
         this._playbackRate <= 4.0 &&
+        !this._nativeAdhanActive &&
+        !this._nativeAdhanLoading &&
         !this._webAudioSource &&
+        this._webAudioLoadingGen !== this._audioGeneration &&
         this._playPromisePendingGen !== this._audioGeneration &&
-        (!this._activeAudio || this._activeAudio.paused)
+        (!this._activeAudio || this._activeAudio.paused) &&
+        nowMs - this._lastRetryAttemptMs >= 1500
       ) {
+        this._lastRetryAttemptMs = nowMs;
         this._resumeAndSeekCurrentLiveAudio();
       }
     }
@@ -2363,6 +2548,7 @@ export class LivePrayerAudioSequencer {
   }
 
   private _stopActiveAudioElement(): void {
+    this._stopNativeAdhan();
     this._stopWebAudioSource();
     if (this._activeAudio) {
       const audio = this._activeAudio;
@@ -2392,11 +2578,13 @@ export class LivePrayerAudioSequencer {
     if (typeof fetch !== 'function') return false;
     const ctx = getSharedAudioContext();
     if (!ctx) return false;
+    this._webAudioLoadingGen = gen;
     try {
       if (ctx.state === 'suspended') {
         await ctx.resume().catch(() => {});
       }
       if (ctx.state !== 'running' || gen !== this._audioGeneration || this._isMuted || this._paused) {
+        if (this._webAudioLoadingGen === gen) this._webAudioLoadingGen = 0;
         return false;
       }
 
@@ -2468,9 +2656,11 @@ export class LivePrayerAudioSequencer {
       };
 
       src.start(0, safeOffset);
+      if (this._webAudioLoadingGen === gen) this._webAudioLoadingGen = 0;
       this._syncPoseSnapshot(true);
       return true;
     } catch {
+      if (this._webAudioLoadingGen === gen) this._webAudioLoadingGen = 0;
       return false;
     }
   }
@@ -2600,7 +2790,8 @@ export class LivePrayerAudioSequencer {
             if (gen !== this._audioGeneration) return;
             const name = err?.name || '';
             const msg = String(err?.message || '');
-            if (name === 'NotAllowedError' || msg.toLowerCase().includes('user didn')) {
+            const isNotAllowed = name === 'NotAllowedError' || msg.toLowerCase().includes('user didn');
+            if (isNotAllowed) {
               const ctx = getSharedAudioContext();
               if (ctx && ctx.state === 'running' && resolvedUrl && onEnded) {
                 void this._playViaWebAudioFallback(
@@ -2620,6 +2811,17 @@ export class LivePrayerAudioSequencer {
               }
               this._autoplayBlocked = true;
               this._syncPoseSnapshot(true);
+              return;
+            }
+            if (resolvedUrl && onEnded && !this._isMuted && !this._paused && this._playbackRate <= 4.0) {
+              void this._playViaWebAudioFallback(
+                resolvedUrl,
+                Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec),
+                gen,
+                onEnded,
+                resolvedFallback,
+                onTotalFailure
+              );
             }
           });
       } else {
@@ -2627,6 +2829,17 @@ export class LivePrayerAudioSequencer {
       }
     } catch {
       this._playPromisePendingGen = 0;
+      if (resolvedUrl && onEnded && !this._isMuted && !this._paused && this._playbackRate <= 4.0) {
+        void this._playViaWebAudioFallback(
+          resolvedUrl,
+          Math.max(this._pendingSeekSec, this._currentExpectedAudioOffsetSec),
+          gen,
+          onEnded,
+          resolvedFallback,
+          onTotalFailure
+        );
+        return;
+      }
       this._autoplayBlocked = true;
       this._syncPoseSnapshot(true);
     }

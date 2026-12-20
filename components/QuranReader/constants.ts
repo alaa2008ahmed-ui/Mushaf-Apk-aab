@@ -6,12 +6,12 @@ export const HIZB_QUARTERS = [1,1,20,31,43,51,61,71,75,83,88,94,99,102,105,107,1
 
 export const SAJDAH_LOCATIONS = [{s:7, a:206}, {s:13, a:15}, {s:16, a:50}, {s:17, a:109}, {s:19, a:58}, {s:22, a:18}, {s:22, a:77}, {s:25, a:60}, {s:27, a:26}, {s:32, a:15}, {s:38, a:24}, {s:41, a:38}, {s:53, a:62}, {s:84, a:21}, {s:96, a:19}];
 export const THEMES = {
-    black: { id: "black", name: "افتراضي", bg: "#ffffff", text: "#000000", font: "var(--font-amiri)", barBg: "#FCECA2", barText: "#000000", barBorder: "#C9852B", btnBg: "#E6C153", btnText: "#000000", btnBorder: "1.5px solid #C6982B", accent: "#C97E28", accentText: "#ffffff", modalBg: "#FDF6D7", modalText: "#000000", headerBg: "#FCECA2", headerText: "#000000", cardBg: "#FCECA2", cardText: "#000000", cardBorder: "1.5px solid #C9852B", sajdah: "#A86424", highlightText: "#C97E28", verseBracket: "#C9A53B", verseNumber: "#B93838" },
-    night_sky: { id: "night_sky", name: "أزرق", bg: "#ffffff", text: "#000000", font: "var(--font-amiri)", barBg: "#FFFFFF", barText: "#1E7AA8", barBorder: "#C9EBFC", btnBg: "#207AA8", btnText: "#FFFFFF", accent: "#2084B8", accentText: "#ffffff", modalBg: "#E6F4FD", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#1E7AA8", cardBg: "#C9EBFC", cardText: "#000000", cardBorder: "1.5px solid #68C6F2", sajdah: "#207AA8", highlightText: "#2084B8", verseBracket: "#319F5E" },
-    green: { id: "green", name: "أخضر", bg: "#ffffff", text: "#000000", font: "var(--font-amiri)", barBg: "#FFFFFF", barText: "#1E8264", barBorder: "#C1F2DC", btnBg: "#1E8264", btnText: "#FFFFFF", accent: "#22916F", accentText: "#ffffff", modalBg: "#DFF7EC", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#1E8264", cardBg: "#C1F2DC", cardText: "#000000", cardBorder: "1.5px solid #5CCBA1", sajdah: "#1E8264", highlightText: "#22916F", verseBracket: "#C9852B" },
-    maroon: { id: "maroon", name: "نبيتي", bg: "#ffffff", text: "#000000", font: "var(--font-amiri)", barBg: "#FFFFFF", barText: "#963250", barBorder: "#FBDDE1", btnBg: "#963250", btnText: "#FFFFFF", accent: "#963250", accentText: "#ffffff", modalBg: "#FDECEF", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#963250", cardBg: "#FBDDE1", cardText: "#000000", cardBorder: "1.5px solid #EC9AA7", sajdah: "#963250", highlightText: "#963250", verseBracket: "#319F5E" },
-    gold: { id: "gold", name: "ذهبي", bg: "#ffffff", text: "#000000", font: "var(--font-amiri)", barBg: "#FBEBA5", barText: "#A86424", barBorder: "#C4962E", btnBg: "#E6C153", btnText: "#000000", btnBorder: "1.5px solid #C4962E", accent: "#C4962E", accentText: "#ffffff", modalBg: "#FDF6D7", modalText: "#000000", headerBg: "#FBEBA5", headerText: "#A86424", cardBg: "#FBEBA5", cardText: "#000000", cardBorder: "1.5px solid #C4962E", sajdah: "#A86424", highlightText: "#C97E28", verseBracket: "#C9A53B", verseNumber: "#B93838" },
-    deep_black: { id: "deep_black", name: "اسود غامق", bg: "#000000", text: "#ffffff", font: "var(--font-amiri)", barBg: "#000000", barText: "#ffffff", barBorder: "#333333", btnBg: "#141414", btnText: "#ffffff", btnBorder: "1.5px solid #333333", accent: "#27272a", accentText: "#ffffff", modalBg: "#0A0A0A", modalText: "#ffffff", headerBg: "#000000", headerText: "#ffffff", cardBg: "#141414", cardText: "#ffffff", cardBorder: "1.5px solid #333333", sajdah: "#fbbf24", highlightText: "#f59e0b", verseBracket: "#fbbf24", verseNumber: "#38bdf8" }
+    black: { id: "black", name: "افتراضي", bg: "#ffffff", text: "#000000", font: "var(--font-kitab)", barBg: "#FCECA2", barText: "#000000", barBorder: "#C9852B", btnBg: "#E6C153", btnText: "#000000", btnBorder: "1.5px solid #C6982B", accent: "#C97E28", accentText: "#ffffff", modalBg: "#FDF6D7", modalText: "#000000", headerBg: "#FCECA2", headerText: "#000000", cardBg: "#FCECA2", cardText: "#000000", cardBorder: "1.5px solid #C9852B", sajdah: "#A86424", highlightText: "#C97E28", verseBracket: "#C9A53B", verseNumber: "#B93838" },
+    night_sky: { id: "night_sky", name: "أزرق", bg: "#ffffff", text: "#000000", font: "var(--font-kitab)", barBg: "#FFFFFF", barText: "#1E7AA8", barBorder: "#C9EBFC", btnBg: "#207AA8", btnText: "#FFFFFF", accent: "#2084B8", accentText: "#ffffff", modalBg: "#E6F4FD", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#1E7AA8", cardBg: "#C9EBFC", cardText: "#000000", cardBorder: "1.5px solid #68C6F2", sajdah: "#207AA8", highlightText: "#2084B8", verseBracket: "#319F5E" },
+    green: { id: "green", name: "أخضر", bg: "#ffffff", text: "#000000", font: "var(--font-kitab)", barBg: "#FFFFFF", barText: "#1E8264", barBorder: "#C1F2DC", btnBg: "#1E8264", btnText: "#FFFFFF", accent: "#22916F", accentText: "#ffffff", modalBg: "#DFF7EC", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#1E8264", cardBg: "#C1F2DC", cardText: "#000000", cardBorder: "1.5px solid #5CCBA1", sajdah: "#1E8264", highlightText: "#22916F", verseBracket: "#C9852B" },
+    maroon: { id: "maroon", name: "نبيتي", bg: "#ffffff", text: "#000000", font: "var(--font-kitab)", barBg: "#FFFFFF", barText: "#963250", barBorder: "#FBDDE1", btnBg: "#963250", btnText: "#FFFFFF", accent: "#963250", accentText: "#ffffff", modalBg: "#FDECEF", modalText: "#000000", headerBg: "#FFFFFF", headerText: "#963250", cardBg: "#FBDDE1", cardText: "#000000", cardBorder: "1.5px solid #EC9AA7", sajdah: "#963250", highlightText: "#963250", verseBracket: "#319F5E" },
+    gold: { id: "gold", name: "ذهبي", bg: "#ffffff", text: "#000000", font: "var(--font-kitab)", barBg: "#FBEBA5", barText: "#A86424", barBorder: "#C4962E", btnBg: "#E6C153", btnText: "#000000", btnBorder: "1.5px solid #C4962E", accent: "#C4962E", accentText: "#ffffff", modalBg: "#FDF6D7", modalText: "#000000", headerBg: "#FBEBA5", headerText: "#A86424", cardBg: "#FBEBA5", cardText: "#000000", cardBorder: "1.5px solid #C4962E", sajdah: "#A86424", highlightText: "#C97E28", verseBracket: "#C9A53B", verseNumber: "#B93838" },
+    deep_black: { id: "deep_black", name: "اسود غامق", bg: "#000000", text: "#ffffff", font: "var(--font-kitab)", barBg: "#000000", barText: "#ffffff", barBorder: "#333333", btnBg: "#141414", btnText: "#ffffff", btnBorder: "1.5px solid #333333", accent: "#27272a", accentText: "#ffffff", modalBg: "#0A0A0A", modalText: "#ffffff", headerBg: "#000000", headerText: "#ffffff", cardBg: "#141414", cardText: "#ffffff", cardBorder: "1.5px solid #333333", sajdah: "#fbbf24", highlightText: "#f59e0b", verseBracket: "#fbbf24", verseNumber: "#38bdf8" }
 };
 
 export const LIGHT_THEME_IDS = ['black', 'night_sky', 'green', 'maroon', 'gold'];
@@ -254,10 +254,10 @@ export const normalizeQuranFontId = (fontId?: string | null, readingMode?: Readi
         if (fontId && ENGLISH_FONTS.some(f => f.id === fontId)) return fontId;
         return ENGLISH_FONTS[0].id;
     }
-    if (!fontId) return "var(--font-amiri)";
+    if (!fontId) return "var(--font-kitab)";
     const mapped = LEGACY_FONT_ALIASES[fontId] || fontId;
     if (FONTS.some(f => f.id === mapped)) return mapped;
-    return "var(--font-amiri)";
+    return "var(--font-kitab)";
 };
 
 export const ENGLISH_FONTS: FontItem[] = [
@@ -288,7 +288,7 @@ export const getDefaultFontForMode = (mode: ReadingMode | string = 'mushaf'): st
     if (mode === 'translation') {
         return "'EB Garamond', Garamond, serif";
     }
-    return "var(--font-amiri)";
+    return "var(--font-kitab)";
 };
 
 export const BILINGUAL_ENGLISH_FONT_MAP: Record<string, string> = {
@@ -579,7 +579,7 @@ export const getEffectiveWordHighlightColor = (
 
 export const DEFAULT_SETTINGS = {
     fontSize: 1.45,
-    fontFamily: "var(--font-amiri)",
+    fontFamily: "var(--font-kitab)",
     isBold: false,
     textColor: "",
     bgColor: "",

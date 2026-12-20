@@ -762,6 +762,12 @@ public class AutoSilentPlugin extends Plugin {
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
+            int startOffsetMs = 0;
+            Integer startOffsetOpt = call.getInt("startOffsetMs");
+            if (startOffsetOpt != null && startOffsetOpt > 0) {
+                startOffsetMs = startOffsetOpt;
+            }
+
             Context ctx = getContext();
             boolean isExternalUri = path.startsWith("file://") || path.startsWith("content://");
             if (!isExternalUri) {
@@ -787,6 +793,18 @@ public class AutoSilentPlugin extends Plugin {
                         mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                         afd.close();
                         mp.prepare();
+                        if (startOffsetMs > 0) {
+                            int durationMs = mp.getDuration();
+                            if (durationMs > 500 && startOffsetMs >= durationMs - 250) {
+                                mp.release();
+                                JSObject ret = new JSObject();
+                                ret.put("success", false);
+                                ret.put("completed", true);
+                                call.resolve(ret);
+                                return;
+                            }
+                            mp.seekTo(durationMs > 500 ? Math.min(startOffsetMs, durationMs - 250) : startOffsetMs);
+                        }
                         previewMediaPlayer = mp;
                         previewMediaPlayer.setVolume(vol, vol);
                         previewMediaPlayer.setOnCompletionListener(p -> {
@@ -816,6 +834,18 @@ public class AutoSilentPlugin extends Plugin {
                 }
                 mp.setDataSource(ctx, Uri.parse(path));
                 mp.prepare();
+                if (startOffsetMs > 0) {
+                    int durationMs = mp.getDuration();
+                    if (durationMs > 500 && startOffsetMs >= durationMs - 250) {
+                        mp.release();
+                        JSObject ret = new JSObject();
+                        ret.put("success", false);
+                        ret.put("completed", true);
+                        call.resolve(ret);
+                        return;
+                    }
+                    mp.seekTo(durationMs > 500 ? Math.min(startOffsetMs, durationMs - 250) : startOffsetMs);
+                }
                 previewMediaPlayer = mp;
                 previewMediaPlayer.setVolume(vol, vol);
                 previewMediaPlayer.setOnCompletionListener(p -> {

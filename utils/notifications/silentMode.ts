@@ -77,7 +77,7 @@ interface AutoSilentPluginInterface {
   setTorchEnabled?(options: { enabled: boolean }): Promise<{ success: boolean; enabled?: boolean; reason?: string; error?: string }>;
   syncDailyWird?(): Promise<void>;
   setAlertVolume?(options: { volume: number }): Promise<{ success: boolean; volume: number }>;
-  playTone(options: { path: string; volume?: number }): Promise<{ success: boolean; fallbackNeeded?: boolean; error?: string; volume?: number }>;
+  playTone(options: { path: string; volume?: number; startOffsetMs?: number }): Promise<{ success: boolean; fallbackNeeded?: boolean; completed?: boolean; error?: string; volume?: number }>;
   stopTone(): Promise<{ success: boolean }>;
   pickPhoneNotificationTone?(options?: { currentUri?: string; title?: string }): Promise<{ cancelled?: boolean; silent?: boolean; uri?: string; name?: string; channelId?: string }>;
   ensureCustomNotificationChannel?(options: { uri: string; name?: string }): Promise<{ channelId?: string }>;
@@ -369,10 +369,14 @@ export const setNativeAlertVolume = async (volume: number): Promise<boolean> => 
  * Plays a prayer alert tone natively on Android via MediaPlayer from res/raw or file.
  * Returns true if played natively, false if web fallback should handle it.
  */
-export const playNativeTone = async (path: string, volume?: number): Promise<boolean> => {
+export const playNativeTone = async (path: string, volume?: number, startOffsetMs?: number): Promise<boolean> => {
   if (Capacitor.getPlatform() !== 'android') return false;
   try {
-    const res = await AutoSilentMode.playTone({ path, volume });
+    const payload: { path: string; volume?: number; startOffsetMs?: number } = { path, volume };
+    if (typeof startOffsetMs === 'number' && Number.isFinite(startOffsetMs) && startOffsetMs > 0) {
+      payload.startOffsetMs = Math.round(startOffsetMs);
+    }
+    const res = await AutoSilentMode.playTone(payload);
     return !!res?.success;
   } catch (e) {
     console.warn('playNativeTone error:', e);
