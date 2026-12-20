@@ -1176,6 +1176,20 @@ public class AutoSilentPlugin extends Plugin {
         PersistentPrayerNotification.update(context);
         PrayerWidgetProvider.updateAllWidgets(context);
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) {
+                        nm.cancel(PersistentPrayerNotification.NOTIFICATION_ID);
+                    }
+                    PersistentPrayerNotification.update(appCtx);
+                    AlertsGroupHelper.updateGroupSummary(appCtx, nm);
+                } catch (Exception ignored) {}
+            }, 350);
+        }
+
         JSObject ret = new JSObject();
         ret.put("success", true);
         ret.put("language", language);
@@ -1329,7 +1343,8 @@ public class AutoSilentPlugin extends Plugin {
     public static void applyAppLocale(Context context, String language) {
         if (context == null || language == null || language.trim().isEmpty()) return;
         try {
-            String targetLang = language.trim();
+            String rawLang = language.trim().toLowerCase(java.util.Locale.ROOT);
+            String targetLang = rawLang.startsWith("en") ? "en" : "ar";
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 try {
                     android.app.LocaleManager lm = context.getSystemService(android.app.LocaleManager.class);
