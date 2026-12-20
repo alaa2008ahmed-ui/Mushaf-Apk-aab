@@ -1330,6 +1330,20 @@ public class AutoSilentPlugin extends Plugin {
         if (context == null || language == null || language.trim().isEmpty()) return;
         try {
             String targetLang = language.trim();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    android.app.LocaleManager lm = context.getSystemService(android.app.LocaleManager.class);
+                    if (lm != null) {
+                        android.os.LocaleList currentAppLocales = lm.getApplicationLocales();
+                        String currentTag = (currentAppLocales == null || currentAppLocales.isEmpty())
+                            ? ""
+                            : currentAppLocales.get(0).getLanguage();
+                        if (!targetLang.equalsIgnoreCase(currentTag)) {
+                            lm.setApplicationLocales(android.os.LocaleList.forLanguageTags(targetLang));
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
             java.util.Locale currentDefault = java.util.Locale.getDefault();
             android.content.res.Resources res = context.getResources();
             android.content.res.Configuration currentCfg = res.getConfiguration();
