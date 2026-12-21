@@ -486,29 +486,19 @@ export const SHARE_FONTS = FONTS.filter((f) => !EXCLUDED_SHARE_FONT_IDS.has(f.id
 const SHORT_FONT_NAMES_AR: Record<string, string> = {
     "var(--font-hafs-uthmani)": "فهد",
     "var(--font-amiri-quran)": "قرآني",
-    "var(--font-gulzar)": "الجلزار",
     "var(--font-me-quran)": "العثماني",
     "var(--font-kitab)": "كتاب",
     "var(--font-scheherazade)": "شهرزاد",
-    "var(--font-amiri)": "النسخ",
     "var(--font-noto)": "حديث",
-    "var(--font-lateef)": "لطيف",
-    "var(--font-harmattan)": "المغربي",
-    "var(--font-indopak)": "تعليق",
 };
 
 const SHORT_FONT_NAMES_EN: Record<string, string> = {
     "var(--font-hafs-uthmani)": "Fahd",
     "var(--font-amiri-quran)": "Quran",
-    "var(--font-gulzar)": "Gulzar",
     "var(--font-me-quran)": "MeQuran",
     "var(--font-kitab)": "Kitab",
     "var(--font-scheherazade)": "Scheher",
-    "var(--font-amiri)": "Amiri",
     "var(--font-noto)": "Noto",
-    "var(--font-lateef)": "Lateef",
-    "var(--font-harmattan)": "Maghribi",
-    "var(--font-indopak)": "IndoPak",
 };
 
 export const getShortFontLabel = (font: { id: string; name: string; nameEn?: string }, isEn: boolean): string => {

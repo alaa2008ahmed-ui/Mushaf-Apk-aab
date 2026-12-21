@@ -45,18 +45,13 @@ export const THEME_NAMES_EN: Record<string, string> = {
 export const FONT_NAMES_EN: Record<string, string> = {
     "الملك فهد": "King Fahd",
     "الأميري": "Amiri Quran",
-    "الجلزار": "Gulzar",
     "كتاب المصحف": "Kitab Mushaf",
     "شهرزاد": "Scheherazade",
-    "نسخ أميري": "Amiri Naskh",
     "نسخ المدينة": "Noto Naskh",
-    "نسخ تراثي": "Lateef Classic",
-    "خط مغربي": "Harmattan",
-    "نستعليق هندي": "IndoPak",
     // Legacy aliases for safe fallback display
-    "نسخ": "Amiri Naskh",
+    "نسخ": "Kitab Mushaf",
     "نسخ حديث": "Noto Naskh Arabic",
-    "تراثي": "Lateef (Classic Naskh)",
+    "تراثي": "Kitab Mushaf",
     "حفص": "Amiri Quran",
     "مجود": "Scheherazade New"
 };
@@ -230,14 +225,9 @@ export interface FontItem {
 export const FONTS: FontItem[] = [
     { id: "var(--font-hafs-uthmani)", name: "الملك فهد", nameEn: "King Fahd" },
     { id: "var(--font-amiri-quran)", name: "الأميري", nameEn: "Amiri Quran" },
-    { id: "var(--font-gulzar)", name: "الجلزار", nameEn: "Gulzar" },
     { id: "var(--font-kitab)", name: "كتاب المصحف", nameEn: "Kitab Mushaf" },
     { id: "var(--font-scheherazade)", name: "شهرزاد", nameEn: "Scheherazade" },
-    { id: "var(--font-amiri)", name: "نسخ أميري", nameEn: "Amiri Naskh" },
-    { id: "var(--font-noto)", name: "نسخ المدينة", nameEn: "Noto Naskh" },
-    { id: "var(--font-lateef)", name: "نسخ تراثي", nameEn: "Lateef Classic" },
-    { id: "var(--font-harmattan)", name: "خط مغربي", nameEn: "Harmattan" },
-    { id: "var(--font-indopak)", name: "نستعليق هندي", nameEn: "IndoPak" }
+    { id: "var(--font-noto)", name: "نسخ المدينة", nameEn: "Noto Naskh" }
 ];
 
 const LEGACY_FONT_ALIASES: Record<string, string> = {
@@ -245,8 +235,13 @@ const LEGACY_FONT_ALIASES: Record<string, string> = {
     "'Me Quran'": "var(--font-me-quran)",
     "var(--font-qalam)": "var(--font-noto)",
     "var(--font-hafs)": "var(--font-hafs-uthmani)",
-    "var(--font-warsh)": "var(--font-harmattan)",
-    "var(--font-naskh)": "var(--font-noto)"
+    "var(--font-warsh)": "var(--font-kitab)",
+    "var(--font-naskh)": "var(--font-noto)",
+    "var(--font-gulzar)": "var(--font-kitab)",
+    "var(--font-amiri)": "var(--font-kitab)",
+    "var(--font-lateef)": "var(--font-kitab)",
+    "var(--font-harmattan)": "var(--font-kitab)",
+    "var(--font-indopak)": "var(--font-kitab)"
 };
 
 export const normalizeQuranFontId = (fontId?: string | null, readingMode?: ReadingMode | string): string => {

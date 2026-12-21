@@ -13,6 +13,7 @@ import {
     getEffectiveWordHighlightColor,
     resolveNonConflictingWordHighlightColor,
     isDarkQuranTheme,
+    normalizeQuranFontId,
 } from '../components/QuranReader/constants';
 import { syncSystemStatusBar } from '../utils/styles/statusBar';
 import {
@@ -259,7 +260,7 @@ export const useQuranThemeAndSettings = ({
                 ...base,
                 fontSize: effectiveFontSize,
                 reader: validatedReader,
-                fontFamily: base.fontFamily || defaultTheme.font,
+                fontFamily: normalizeQuranFontId(base.fontFamily || defaultTheme.font, effectiveScopeMode),
                 textColor: base.textColor || defaultTheme.text,
                 bgColor: base.bgColor || defaultBg,
                 theme: base.theme || defaultTheme.id
