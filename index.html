@@ -42,27 +42,27 @@
                 if (!skipSplash) {
                     window.__SPLASH_START_TS__ = Date.now();
                     var splashKey = 'gold';
-                    var splashSrc = '/splash.webp';
+                    var splashSrc = '/splash.jpg';
                     var splashBg = '#ECD8AD';
                     var direct = localStorage.getItem('current_splash_image');
                     if (isNight || (direct && direct.indexOf('splash_night') !== -1)) {
                         splashKey = 'night';
-                        splashSrc = '/assets/splash/splash_night.webp';
+                        splashSrc = '/assets/splash/splash_night.jpg';
                         splashBg = '#0A0F1A';
                     } else if (variant === 'sky' || (direct && direct.indexOf('splash_sky') !== -1)) {
                         splashKey = 'sky';
-                        splashSrc = '/assets/splash/splash_sky.webp';
+                        splashSrc = '/assets/splash/splash_sky.jpg';
                         splashBg = '#E3F1FA';
                     } else if (variant === 'emerald' || (direct && direct.indexOf('splash_emerald') !== -1)) {
                         splashKey = 'emerald';
-                        splashSrc = '/assets/splash/splash_emerald.webp';
+                        splashSrc = '/assets/splash/splash_emerald.jpg';
                         splashBg = '#E2F3EB';
                     } else if (variant === 'burgundy' || (direct && direct.indexOf('splash_burgundy') !== -1)) {
                         splashKey = 'burgundy';
-                        splashSrc = '/assets/splash/splash_burgundy.webp';
+                        splashSrc = '/assets/splash/splash_burgundy.jpg';
                         splashBg = '#F4E2E7';
                     } else if (direct) {
-                        splashSrc = direct.replace(/\.jpg$/i, '.webp');
+                        splashSrc = direct;
                     }
                     window.__CURRENT_SPLASH_SRC__ = splashSrc;
                     window.__CURRENT_SPLASH_KEY__ = splashKey;
@@ -626,7 +626,7 @@
 </head>
 <body>
     <div id="initial-boot-splash" class="app-splash-overlay" aria-hidden="true">
-        <img id="initial-boot-splash-img" class="app-splash-fullscreen-img" src="/splash.webp" alt="Ahmed&amp;Laila - Mushaf Ahmed &amp; Laila" decoding="sync" fetchpriority="high" draggable="false" />
+        <img id="initial-boot-splash-img" class="app-splash-fullscreen-img" src="/splash.jpg" alt="Ahmed&amp;Laila - Mushaf Ahmed &amp; Laila" decoding="sync" fetchpriority="high" draggable="false" />
     </div>
     <script>
         (function() {
@@ -643,8 +643,8 @@
                     return;
                 }
                 var img = document.getElementById('initial-boot-splash-img');
-                var targetSrc = window.__CURRENT_SPLASH_SRC__ || '/splash.webp';
-                if (img && targetSrc && targetSrc !== '/splash.webp') {
+                var targetSrc = window.__CURRENT_SPLASH_SRC__ || '/splash.jpg';
+                if (img && targetSrc && targetSrc !== '/splash.jpg') {
                     img.src = targetSrc;
                 }
                 if (img) {

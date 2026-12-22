@@ -836,17 +836,7 @@ const MasjidNabawi3DViewer: React.FC<MasjidNabawi3DViewerProps> = ({ s3d, onClos
       ro?.observe(container);
       window.addEventListener('resize', onResize);
 
-      const clockStartMs = performance.now();
-      let clockPrevMs = clockStartMs;
-      const clock = {
-        getDelta: () => {
-          const now = performance.now();
-          const dt = (now - clockPrevMs) * 0.001;
-          clockPrevMs = now;
-          return dt;
-        },
-        getElapsedTime: () => (performance.now() - clockStartMs) * 0.001,
-      };
+      const clock = new THREE.Clock();
       let frameId = 0;
       let disposed = false;
       let markedReady = false;
@@ -1509,10 +1499,10 @@ const MasjidNabawi3DViewer: React.FC<MasjidNabawi3DViewerProps> = ({ s3d, onClos
     bumpActivityRef.current?.();
   }, []);
 
-  const handleUnlockMadinahAudio = useCallback((forceUnmute = false) => {
+  const handleUnlockMadinahAudio = useCallback(() => {
     const h = sceneHandlesRef.current?.madinahLivePrayer;
     if (!h) return;
-    h.unlockAudio(forceUnmute);
+    h.unlockAudio();
     bumpActivityRef.current?.();
   }, []);
 
@@ -1522,15 +1512,15 @@ const MasjidNabawi3DViewer: React.FC<MasjidNabawi3DViewerProps> = ({ s3d, onClos
     <div
       className="relative w-full h-full overflow-hidden select-none bg-[#0b1220]"
       dir={isRTL ? 'rtl' : 'ltr'}
-      onPointerUpCapture={() => {
-        if (!madinahLivePrayerSnap?.audioMuted) {
-          handleUnlockMadinahAudio(false);
+      onPointerDownCapture={() => {
+        if (madinahLivePrayerSnap?.autoplayBlocked && !madinahLivePrayerSnap?.audioMuted) {
+          handleUnlockMadinahAudio();
         }
       }}
       onClick={(e) => {
         e.stopPropagation();
-        if (!madinahLivePrayerSnap?.audioMuted) {
-          handleUnlockMadinahAudio(false);
+        if (madinahLivePrayerSnap?.autoplayBlocked && !madinahLivePrayerSnap?.audioMuted) {
+          handleUnlockMadinahAudio();
         }
       }}
     >
@@ -1615,7 +1605,7 @@ const MasjidNabawi3DViewer: React.FC<MasjidNabawi3DViewerProps> = ({ s3d, onClos
           )}
           dockExpanded={hudVisible}
           onToggleMute={handleToggleMadinahAudioMute}
-          onUnlockAudio={() => handleUnlockMadinahAudio(true)}
+          onUnlockAudio={handleUnlockMadinahAudio}
         />
       )}
 

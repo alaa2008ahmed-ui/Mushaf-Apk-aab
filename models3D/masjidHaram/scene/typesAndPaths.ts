@@ -79,7 +79,6 @@ export interface MakkahLivePrayerSnapshot {
   isPreAdhan?: boolean;
   isAdhanActive?: boolean;
   umrahPaused?: boolean;
-  janazahActive?: boolean;
   iqamahStandActive?: boolean;
   fillProgress: number;
   despawnProgress: number;
@@ -115,7 +114,7 @@ export interface MakkahLivePrayerHandles {
   stopPreviewMode: () => void;
   toggleAudioMute: () => boolean;
   setAudioMuted: (muted: boolean) => void;
-  unlockAudio: (forceUnmute?: boolean) => void;
+  unlockAudio: () => void;
 }
 export const BARBER_CENTER_X = 70;
 export const BARBER_CENTER_Z = -130;

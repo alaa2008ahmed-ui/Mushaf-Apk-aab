@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { HaramSceneHandles, MakkahLivePrayerSnapshot, PrayerSyncMode } from './typesAndPaths';
+import type { HaramSceneHandles, PrayerSyncMode } from './typesAndPaths';
 import { createSceneContext } from './materialsAndContext';
 import { buildArchitectureCore } from './architectureCore';
 import { buildMasaAndExpansion } from './masaAndExpansion';
@@ -185,11 +185,8 @@ export function buildMasjidHaramScene(
     setSurroundingLandmarksVisible,
     setKaabaInteriorMode,
     makkahLivePrayer: {
-      getSnapshot: () => makkahLivePrayerMgr.getSnapshot() as unknown as MakkahLivePrayerSnapshot,
-      subscribe: (listener) =>
-        makkahLivePrayerMgr.subscribe(
-          listener as unknown as (snap: ReturnType<typeof makkahLivePrayerMgr.getSnapshot>) => void
-        ),
+      getSnapshot: () => makkahLivePrayerMgr.getSnapshot(),
+      subscribe: (listener) => makkahLivePrayerMgr.subscribe(listener),
       setAutoLiveEnabled: (enabled) => makkahLivePrayerMgr.setAutoLiveEnabled(enabled),
       startPreviewPrayer: (prayerId, opts) => makkahLivePrayerMgr.startPreviewPrayer(prayerId, opts),
       jumpPreviewToStage: (stage) => makkahLivePrayerMgr.jumpPreviewToStage(stage),
@@ -198,7 +195,7 @@ export function buildMasjidHaramScene(
       stopPreviewMode: () => makkahLivePrayerMgr.stopPreviewMode(),
       toggleAudioMute: () => makkahLivePrayerMgr.toggleAudioMute(),
       setAudioMuted: (muted) => makkahLivePrayerMgr.setAudioMuted(muted),
-      unlockAudio: (forceUnmute?: boolean) => makkahLivePrayerMgr.unlockAudio(forceUnmute),
+      unlockAudio: () => makkahLivePrayerMgr.unlockAudio(),
     },
     update,
     dispose,

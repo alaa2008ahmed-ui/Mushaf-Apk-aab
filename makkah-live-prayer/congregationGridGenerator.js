@@ -851,49 +851,32 @@ export function generateCongregationGrid(ctx) {
       }
     }
 
-    const isMasaCorridorZone = !s.isImam && s.zone === 2;
-    // Cohort (0..5): drives pre-prayer posture/Sunnah stagger & post-prayer Sunnah/Janazah group (cohorts 2..4)
-    // Include Mataf (zone 0) across all 6 cohorts so worshippers in Sahm al-Tawaf stay for Sunnah & Janazah
-    // and disperse naturally rather than vacating the entire Mataf at once.
+    const isPostAdhanRitualZone = !s.isImam && (s.zone === 0 || s.zone === 2);
+    // Cohort (0..5): drives pre-prayer posture/Sunnah stagger & post-prayer Sunnah group (cohorts 3..5)
     const cohort = s.isImam
       ? 0
-      : isMasaCorridorZone
+      : isPostAdhanRitualZone
         ? Math.floor(rNoise * 3) % 3
         : Math.floor(hash2(s.salt, 313) * 6);
     cohortArr[i] = cohort;
 
     // Disjoint post-Tasleem departure ordering across the full 20-minute dispersal window:
     //   [0.01..0.14]: FIRST emptied — ALL outer-plaza gate corridors clear immediately to become exit paths!
-    //   [0.14..0.32]: Early departers (cohorts 0..1 + Mas'a corridor early wave)
-    //   [0.42..0.76]: Worshippers performing Sunnah Ba'diyyah/Adhkar or joining Janazah (Imam at 0.62)
+    //   [0.14..0.28]: Next early departers (cohorts 0..1 + Mataf/Mas'a first wave)
+    //   [0.46..0.76]: Worshippers performing Sunnah Ba'diyyah/Adhkar or joining Janazah (Imam at 0.62)
     //   [0.76..0.99]: Final gradual dispersal across all gates & far outer plaza perimeters
     if (s.isImam) {
       departParamArr[i] = 0.62;
     } else if (inGateCorridor) {
       // Gate-to-plaza corridors are ALWAYS emptied FIRST after Tasleem to open clear exit paths
       departParamArr[i] = clamp(0.01 + rNoise * 0.13, 0.01, 0.14);
-    } else if (isMasaCorridorZone) {
-      departParamArr[i] = clamp(0.16 + (1.0 - normDist) * 0.12 + rNoise * 0.10, 0.16, 0.38);
-    } else if (s.zone === 0) {
-      // Mataf disperses gradually: outer perimeter & early cohorts thin out gently first,
-      // while Janazah & dhikr worshippers remain through Janazah and clear steadily thereafter.
-      const matafRadial = clamp((s.dist - 9.0) / 34.0, 0, 1);
-      if (cohort <= 1) {
-        departParamArr[i] = clamp(0.18 + (1.0 - matafRadial) * 0.08 + rNoise * 0.08, 0.18, 0.34);
-      } else if (cohort === 2) {
-        departParamArr[i] = clamp(0.38 + rNoise * 0.12, 0.38, 0.50);
-      } else if (cohort === 3) {
-        departParamArr[i] = clamp(0.50 + rNoise * 0.12, 0.50, 0.62);
-      } else if (cohort === 4) {
-        departParamArr[i] = clamp(0.62 + rNoise * 0.12, 0.62, 0.74);
-      } else {
-        departParamArr[i] = clamp(0.74 + rNoise * 0.18, 0.74, 0.92);
-      }
+    } else if (isPostAdhanRitualZone) {
+      departParamArr[i] = clamp(0.14 + (1.0 - normDist) * 0.09 + rNoise * 0.05, 0.14, 0.28);
     } else if (cohort <= 1) {
       if (s.zone === 3 && s.dist > 145.0) {
         departParamArr[i] = clamp(0.80 + rNoise * 0.19, 0.80, 0.99);
       } else {
-        departParamArr[i] = clamp(0.14 + normDist * 0.10 + rNoise * 0.06, 0.14, 0.30);
+        departParamArr[i] = clamp(0.14 + normDist * 0.09 + rNoise * 0.05, 0.14, 0.28);
       }
     } else if (cohort === 2) {
       departParamArr[i] = clamp(0.46 + rNoise * 0.10, 0.46, 0.56);

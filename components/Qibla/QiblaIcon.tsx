@@ -267,7 +267,7 @@ export const QiblaIcon: React.FC<QiblaIconProps> = ({
     if (!liveCompass) {
         return (
             <img
-                src="/assets/3d_icons/icon_qibla.webp"
+                src="/assets/3d_icons/icon_qibla.png"
                 alt=""
                 aria-hidden="true"
                 className={`${className} object-contain pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.2)]`}

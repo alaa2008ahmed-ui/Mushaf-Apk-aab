@@ -170,7 +170,7 @@ const HiddenCaptureChunk: React.FC<HiddenCaptureChunkProps> = ({
 
     const chunkTypo = getChunkTypography(chunk.totalChars, userRatio * frameSpaceScale);
     const captureAyahSize = Math.max(16, Math.round(chunkTypo.ayahFontSize * autoFitScale));
-    const captureBismillahSize = Math.max(16, Math.round(chunkTypo.bismillahSize * autoFitScale));
+    const captureBismillahSize = Math.max(18, Math.round(chunkTypo.bismillahSize * autoFitScale));
     const captureExplanationSize = Math.max(16, Math.round(chunkTypo.explanationFontSize * autoFitScale));
     const effectiveLineHeight = autoFitScale < 0.78
         ? Math.max(1.38, Math.round(chunkTypo.lineHeight * (0.85 + 0.15 * autoFitScale) * 100) / 100)

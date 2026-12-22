@@ -99,59 +99,59 @@ export const WEB_APP_URL = 'https://mushaf-ahmed-laila.vercel.app/';
 export const get3DIconForService = (id: string): string => {
   switch (id) {
     case 'quran':
-      return '/assets/3d_icons/icon_quran.webp';
+      return '/assets/3d_icons/icon_quran.png';
     case 'quran-horizontal':
-      return '/assets/3d_icons/icon_quran_horizontal.webp';
+      return '/assets/3d_icons/icon_quran_horizontal.png';
     case 'quran-landscape':
-      return '/assets/3d_icons/icon_quran_landscape.webp';
+      return '/assets/3d_icons/icon_quran_landscape.png';
     case 'listen':
-      return '/assets/3d_icons/icon_listen.webp';
+      return '/assets/3d_icons/icon_listen.png';
     case 'memorization':
-      return '/assets/3d_icons/icon_memorization.webp';
+      return '/assets/3d_icons/icon_memorization.png';
     case 'daily-wird':
-      return '/assets/3d_icons/icon_daily_wird.webp';
+      return '/assets/3d_icons/icon_daily_wird.png';
     case 'prayer-times':
-      return '/assets/3d_icons/icon_prayer_times.webp';
+      return '/assets/3d_icons/icon_prayer_times.png';
     case 'salah-adhkar':
-      return '/assets/3d_icons/icon_salah_adhkar.webp';
+      return '/assets/3d_icons/icon_salah_adhkar.png';
     case 'qibla':
-      return '/assets/3d_icons/icon_qibla.webp';
+      return '/assets/3d_icons/icon_qibla.png';
     case 'sabah-masaa':
-      return '/assets/3d_icons/icon_sabah_masaa.webp';
+      return '/assets/3d_icons/icon_sabah_masaa.png';
     case 'adia':
-      return '/assets/3d_icons/icon_adia.webp';
+      return '/assets/3d_icons/icon_adia.png';
     case 'tasbeeh':
-      return '/assets/3d_icons/icon_tasbeeh.webp';
+      return '/assets/3d_icons/icon_tasbeeh.png';
     case 'others':
-      return '/assets/3d_icons/icon_ruqyah.webp';
+      return '/assets/3d_icons/icon_ruqyah.png';
     case 'prophetic-seerah':
-      return '/assets/3d_icons/icon_seerah.webp';
+      return '/assets/3d_icons/icon_seerah.png';
     case 'ten-promised':
-      return '/assets/3d_icons/icon_ten_promised.webp';
+      return '/assets/3d_icons/icon_ten_promised.png';
     case 'divine-miracles':
-      return '/assets/3d_icons/icon_tajweed.webp';
+      return '/assets/3d_icons/icon_tajweed.png';
     case 'hisn-muslim':
-      return '/assets/3d_icons/icon_hisn.webp';
+      return '/assets/3d_icons/icon_hisn.png';
     case 'hajj-umrah':
-      return '/assets/3d_icons/icon_hajj_umrah.webp';
+      return '/assets/3d_icons/icon_hajj_umrah.png';
     case 'asmaul-husna':
-      return '/assets/3d_icons/icon_asmaul_husna.webp';
+      return '/assets/3d_icons/icon_asmaul_husna.png';
     case 'habit-tracker':
-      return '/assets/3d_icons/icon_habit_tracker.webp';
+      return '/assets/3d_icons/icon_habit_tracker.png';
     case 'calculators':
-      return '/assets/3d_icons/icon_calculators.webp';
+      return '/assets/3d_icons/icon_calculators.png';
     case 'nawawi':
-      return '/assets/3d_icons/icon_nawawi.webp';
+      return '/assets/3d_icons/icon_nawawi.png';
     case 'calendar':
-      return '/assets/3d_icons/icon_calendar.webp';
+      return '/assets/3d_icons/icon_calendar.png';
     case 'islamic-sites':
-      return '/assets/3d_icons/icon_islamic_sites.webp';
+      return '/assets/3d_icons/icon_islamic_sites.png';
     case 'voice-control':
-      return '/assets/3d_icons/icon_voice_control.webp';
+      return '/assets/3d_icons/icon_voice_control.png';
     case 'tajweed':
-      return '/assets/3d_icons/icon_tajweed.webp';
+      return '/assets/3d_icons/icon_tajweed.png';
     default:
-      return '/assets/3d_icons/icon_more.webp';
+      return '/assets/3d_icons/icon_more.png';
   }
 };
 

@@ -34,12 +34,6 @@ export function normalizeQuranText(text: string): string {
   // 4. Guarantee Ibrahim pattern (haa+kasra followed by small yeh + meem)
   result = result.replace(/\u0647\u0650\u06E6\u0645/g, '\u0647\u0650\u064A\u0645');
 
-  // 5. Connect mid-word standalone hamza (U+0621) after lam using the Uthmani tatweel + hamza-above (U+0640 U+0654)
-  // already used throughout quran-uthmani.json (e.g. ٱلْـَٰٔنَ, بِـَٔاخِذِيهِ, فَـَٔاتَتْ).
-  // Fixes 49 unique words / 277 occurrences (such as ٱلْءَايَٰتِ -> ٱلْـَٔايَٰتِ, ٱلْءَاخِرَةِ -> ٱلْـَٔاخِرَةِ)
-  // while leaving word-final hamzas untouched (مِّلْءُ, دِفْءٌۭ, ٱلْخَبْءَ).
-  result = result.replace(/(\u0644[\u064E\u0650\u0651\u0652]*)\u0621(?=[\u064B-\u065F\u0670]*[\u0621-\u064A\u0671])/g, '$1\u0640\u0654');
-
   return result;
 }
 

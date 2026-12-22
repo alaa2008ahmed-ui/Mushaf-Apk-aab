@@ -144,11 +144,6 @@ export const NabawiLivePrayerOverlay: React.FC<NabawiLivePrayerOverlayProps> = R
       !snapshot.isPreAdhan &&
       (Boolean(snapshot.isAdhanActive) || snapshot.audioStepKind === 'adhan');
 
-    const showAudioControls =
-      snapshot.phase === 'ADHAN_PREPARATION' ||
-      snapshot.phase === 'PRAYING' ||
-      (snapshot.phase === 'DESPAWNING' && Boolean(snapshot.janazahActive));
-
     const isBottomPlacement = hasTopLandmarkBanner;
 
     return (
@@ -202,7 +197,7 @@ export const NabawiLivePrayerOverlay: React.FC<NabawiLivePrayerOverlayProps> = R
                 {snapshot.totalWorshippers.toLocaleString()}
               </span>
               <span className="font-mono text-amber-200">{snapshot.madinahClock}</span>
-              {showAudioControls && snapshot.autoplayBlocked && !snapshot.audioMuted && onUnlockAudio && (
+              {isAdhanTime && snapshot.autoplayBlocked && !snapshot.audioMuted && onUnlockAudio && (
                 <button
                   type="button"
                   onClick={onUnlockAudio}
@@ -212,7 +207,7 @@ export const NabawiLivePrayerOverlay: React.FC<NabawiLivePrayerOverlayProps> = R
                   {isEn ? 'Enable Sound' : 'تشغيل الصوت'}
                 </button>
               )}
-              {showAudioControls && onToggleMute && (
+              {isAdhanTime && onToggleMute && (
                 <button
                   type="button"
                   onClick={onToggleMute}

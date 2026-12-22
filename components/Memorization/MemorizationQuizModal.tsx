@@ -31,7 +31,6 @@ import { registerBackInterceptor } from '../../hooks/useBackButton';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { acquireListenInterruption, releaseListenInterruption } from '../../utils/audio/listenAudioCoordinator';
-import { playNativeTone } from '../../utils/notifications/silentMode';
 
 interface MemorizationQuizModalProps {
   isOpen: boolean;
@@ -176,27 +175,11 @@ const MemorizationQuizModal: React.FC<MemorizationQuizModalProps> = ({
     try {
       if (type === 'correct') {
         acquireListenInterruption('mem-quiz-chime');
-        if (Capacitor.getPlatform() === 'android') {
-          playNativeTone('chime', 50)
-            .then((played) => {
-              if (played) {
-                window.setTimeout(() => releaseListenInterruption('mem-quiz-chime'), 1200);
-                return;
-              }
-              const audio = new Audio('/assets/audio/chime.mp3');
-              audio.volume = 0.5;
-              audio.onended = () => releaseListenInterruption('mem-quiz-chime');
-              audio.onerror = () => releaseListenInterruption('mem-quiz-chime');
-              audio.play().catch(() => releaseListenInterruption('mem-quiz-chime'));
-            })
-            .catch(() => releaseListenInterruption('mem-quiz-chime'));
-        } else {
-          const audio = new Audio('/assets/audio/chime.mp3');
-          audio.volume = 0.5;
-          audio.onended = () => releaseListenInterruption('mem-quiz-chime');
-          audio.onerror = () => releaseListenInterruption('mem-quiz-chime');
-          audio.play().catch(() => releaseListenInterruption('mem-quiz-chime'));
-        }
+        const audio = new Audio('/assets/audio/chime.mp3');
+        audio.volume = 0.5;
+        audio.onended = () => releaseListenInterruption('mem-quiz-chime');
+        audio.onerror = () => releaseListenInterruption('mem-quiz-chime');
+        audio.play().catch(() => releaseListenInterruption('mem-quiz-chime'));
         Haptics.notification({ type: NotificationType.Success }).catch(() => {});
       } else {
         Haptics.notification({ type: NotificationType.Warning }).catch(() => {});

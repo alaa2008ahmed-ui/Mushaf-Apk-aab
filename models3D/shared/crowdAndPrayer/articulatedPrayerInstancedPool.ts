@@ -271,7 +271,7 @@ export function createArticulatedPrayerPool(
   femaleAbayaLowerGeo.translate(0, -0.85, 0);
   if (track) track(femaleAbayaLowerGeo);
   const femaleAbayaLowerInst = makeInst(femaleAbayaLowerGeo, clothMat);
-  const femaleSeatedSkirtInst = makeInst(geos.cFemaleKneelingAbayaGeo, clothMat);
+  const femaleSeatedSkirtInst = makeInst(geos.cSeatedLowerGeo, clothMat);
 
   // Upper-body articulated 2-segment arms, optional short sleeves, & wrist-pivoted hands
   const upperArmLInst = makeInst(geos.pUpperArmGeo, clothMat);
@@ -562,15 +562,11 @@ export function createArticulatedPrayerPool(
         femaleAbayaLowerInst.setMatrixAt(idx, _mScaled);
         femaleSeatedSkirtInst.setMatrixAt(idx, _zeroMat);
       } else {
-        // Kneeling, Sujood, Jalsa, Tashahhud, or Post-Prayer Sitting -> contoured folded Abaya drape
+        // Kneeling, Sujood, Jalsa, Tashahhud, or Post-Prayer Sitting -> grounded modest seated skirt wrap
         femaleAbayaLowerInst.setMatrixAt(idx, _zeroMat);
         const sinY = Math.sin(yaw);
         const cosY = Math.cos(yaw);
-        const shiftZ = (-0.21 * pose.sujoodAmt) * scW;
-        const liftT =
-          pose.sujoodAmt <= 0.02
-            ? Math.max(0, Math.min(1, (1 - kneel) / 0.52))
-            : 0;
+        const shiftZ = (0.14 * pose.sujoodAmt - 0.04 * pose.julusSitAmt) * scW;
         setLocalTRS(
           _mScaled,
           wx + shiftZ * sinY,
@@ -579,9 +575,9 @@ export function createArticulatedPrayerPool(
           0,
           yaw,
           0,
-          scW,
-          (1.0 + liftT * 0.25) * scH,
-          scW
+          (0.96 + 0.04 * kneel) * scW,
+          (0.74 + 0.28 * kneel) * scH,
+          (0.96 + 0.30 * pose.sujoodAmt) * scW
         );
         femaleSeatedSkirtInst.setMatrixAt(idx, _mScaled);
       }

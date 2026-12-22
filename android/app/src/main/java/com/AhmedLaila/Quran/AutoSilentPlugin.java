@@ -762,12 +762,6 @@ public class AutoSilentPlugin extends Plugin {
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
-            int startOffsetMs = 0;
-            Integer startOffsetOpt = call.getInt("startOffsetMs");
-            if (startOffsetOpt != null && startOffsetOpt > 0) {
-                startOffsetMs = startOffsetOpt;
-            }
-
             Context ctx = getContext();
             boolean isExternalUri = path.startsWith("file://") || path.startsWith("content://");
             if (!isExternalUri) {
@@ -793,18 +787,6 @@ public class AutoSilentPlugin extends Plugin {
                         mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                         afd.close();
                         mp.prepare();
-                        if (startOffsetMs > 0) {
-                            int durationMs = mp.getDuration();
-                            if (durationMs > 500 && startOffsetMs >= durationMs - 250) {
-                                mp.release();
-                                JSObject ret = new JSObject();
-                                ret.put("success", false);
-                                ret.put("completed", true);
-                                call.resolve(ret);
-                                return;
-                            }
-                            mp.seekTo(durationMs > 500 ? Math.min(startOffsetMs, durationMs - 250) : startOffsetMs);
-                        }
                         previewMediaPlayer = mp;
                         previewMediaPlayer.setVolume(vol, vol);
                         previewMediaPlayer.setOnCompletionListener(p -> {
@@ -834,18 +816,6 @@ public class AutoSilentPlugin extends Plugin {
                 }
                 mp.setDataSource(ctx, Uri.parse(path));
                 mp.prepare();
-                if (startOffsetMs > 0) {
-                    int durationMs = mp.getDuration();
-                    if (durationMs > 500 && startOffsetMs >= durationMs - 250) {
-                        mp.release();
-                        JSObject ret = new JSObject();
-                        ret.put("success", false);
-                        ret.put("completed", true);
-                        call.resolve(ret);
-                        return;
-                    }
-                    mp.seekTo(durationMs > 500 ? Math.min(startOffsetMs, durationMs - 250) : startOffsetMs);
-                }
                 previewMediaPlayer = mp;
                 previewMediaPlayer.setVolume(vol, vol);
                 previewMediaPlayer.setOnCompletionListener(p -> {
@@ -1176,20 +1146,6 @@ public class AutoSilentPlugin extends Plugin {
         PersistentPrayerNotification.update(context);
         PrayerWidgetProvider.updateAllWidgets(context);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try {
-                    NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
-                    if (nm != null) {
-                        nm.cancel(PersistentPrayerNotification.NOTIFICATION_ID);
-                    }
-                    PersistentPrayerNotification.update(appCtx);
-                    AlertsGroupHelper.updateGroupSummary(appCtx, nm);
-                } catch (Exception ignored) {}
-            }, 350);
-        }
-
         JSObject ret = new JSObject();
         ret.put("success", true);
         ret.put("language", language);
@@ -1343,22 +1299,7 @@ public class AutoSilentPlugin extends Plugin {
     public static void applyAppLocale(Context context, String language) {
         if (context == null || language == null || language.trim().isEmpty()) return;
         try {
-            String rawLang = language.trim().toLowerCase(java.util.Locale.ROOT);
-            String targetLang = rawLang.startsWith("en") ? "en" : "ar";
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                try {
-                    android.app.LocaleManager lm = context.getSystemService(android.app.LocaleManager.class);
-                    if (lm != null) {
-                        android.os.LocaleList currentAppLocales = lm.getApplicationLocales();
-                        String currentTag = (currentAppLocales == null || currentAppLocales.isEmpty())
-                            ? ""
-                            : currentAppLocales.get(0).getLanguage();
-                        if (!targetLang.equalsIgnoreCase(currentTag)) {
-                            lm.setApplicationLocales(android.os.LocaleList.forLanguageTags(targetLang));
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
+            String targetLang = language.trim();
             java.util.Locale currentDefault = java.util.Locale.getDefault();
             android.content.res.Resources res = context.getResources();
             android.content.res.Configuration currentCfg = res.getConfiguration();

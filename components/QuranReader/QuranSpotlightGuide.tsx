@@ -661,7 +661,7 @@ export const QuranSpotlightGuide: React.FC<QuranSpotlightGuideProps> = ({
     ? (quranModalPalette.isDeepBlack
         ? (hasColoredDarkAccent ? quranModalPalette.accentColor : '#71717a')
         : quranModalPalette.headerAccent)
-    : (appTheme?.accent || appTheme?.palette?.[0] || '#10b981');
+    : (appTheme?.primaryColor || '#10b981');
 
   const cardSurface = (() => {
     if (quranModalPalette) {
@@ -909,7 +909,7 @@ export const QuranSpotlightGuide: React.FC<QuranSpotlightGuideProps> = ({
             }}
           />
         )}
-        {(pointerPlacement as string) === 'left' && (
+        {pointerPlacement === 'left' && (
           <div
             className="absolute rotate-45 border-b-2 border-l-2 -left-[7px] w-3 h-3"
             style={{
@@ -919,7 +919,7 @@ export const QuranSpotlightGuide: React.FC<QuranSpotlightGuideProps> = ({
             }}
           />
         )}
-        {(pointerPlacement as string) === 'right' && (
+        {pointerPlacement === 'right' && (
           <div
             className="absolute rotate-45 border-t-2 border-r-2 -right-[7px] w-3 h-3"
             style={{

@@ -41,7 +41,6 @@ export class MakkahLivePrayerManager {
     this._suppressedByTour = false;
     this._lastUpdateTimeSec = null;
     this._prewarmTimerId = null;
-    this._isRefreshing = false;
 
     /** @type {Set<(snap: any) => void>} */
     this._listeners = new Set();
@@ -51,12 +50,6 @@ export class MakkahLivePrayerManager {
     this.circulationSpeedScale = 1.0;
     this.umrahDensityScale = 1.0;
     this.hideConflictingSceneCrowd = false;
-
-    this.audioSequencer.setOnStateChange(() => {
-      if (!this._isRefreshing) {
-        this._refreshImmediate();
-      }
-    });
 
     this.audioSequencer.setOnPrayerCompleted(() => {
       const preSnap = this.schedule.evaluate(0);
@@ -222,10 +215,10 @@ export class MakkahLivePrayerManager {
     this._refreshImmediate();
   }
 
-  unlockAudio(forceUnmute = false) {
-    this.audioSequencer.unlockAudio(Boolean(forceUnmute));
+  unlockAudio() {
     const sched = this.schedule.evaluate(0);
     this._syncAudioWithSchedule(sched, 0);
+    this.audioSequencer.unlockAudio();
     this._refreshImmediate();
   }
 
@@ -343,31 +336,25 @@ export class MakkahLivePrayerManager {
   }
 
   _refreshImmediate() {
-    if (this._isRefreshing) return;
-    this._isRefreshing = true;
-    try {
-      const sched = this.schedule.evaluate(0);
-      const audioSnap = this._syncAudioWithSchedule(sched, 0);
-      if (sched.active && !this._suppressedByTour) {
-        const layout = this._ensureLayout();
-        this.animator.ensurePoolBuilt(layout);
-        this._wasActive = true;
-        this.animator.update(
-          this._buildAnimatorState(sched, this._lastUpdateTimeSec ?? 0, 0, audioSnap),
-          undefined,
-          {}
-        );
-      } else if (this._wasActive) {
-        this.animator.disposeActivePools();
-        this._wasActive = false;
-      }
-      this._syncCoordinationFlags(sched);
-      const { currentRakah, currentRukn } = this._evaluateHeadPoseMeta(sched, audioSnap);
-      this._lastSnapshot = this._buildSnapshot(sched, currentRakah, currentRukn, audioSnap);
-      this._emitNow(true);
-    } finally {
-      this._isRefreshing = false;
+    const sched = this.schedule.evaluate(0);
+    const audioSnap = this._syncAudioWithSchedule(sched, 0);
+    if (sched.active && !this._suppressedByTour) {
+      const layout = this._ensureLayout();
+      this.animator.ensurePoolBuilt(layout);
+      this._wasActive = true;
+      this.animator.update(
+        this._buildAnimatorState(sched, this._lastUpdateTimeSec ?? 0, 0, audioSnap),
+        undefined,
+        {}
+      );
+    } else if (this._wasActive) {
+      this.animator.disposeActivePools();
+      this._wasActive = false;
     }
+    this._syncCoordinationFlags(sched);
+    const { currentRakah, currentRukn } = this._evaluateHeadPoseMeta(sched, audioSnap);
+    this._lastSnapshot = this._buildSnapshot(sched, currentRakah, currentRukn, audioSnap);
+    this._emitNow(true);
   }
 
   _evaluateHeadPoseMeta(sched, audioSnap) {

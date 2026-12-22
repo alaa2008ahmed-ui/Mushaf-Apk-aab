@@ -471,62 +471,25 @@ export function isAuthenticPrayerStaticHold(
 
 function computeDepartTarget(dp, hasPostSunnah, isPreview) {
   const endDp = isPreview ? 0.94 : 0.96;
-  const janazahStartDp = isPreview ? 15 / 60 : 170 / 1200; // 0.25 preview, ~0.1417 live
-  const janazahEndDp = isPreview ? 31 / 60 : 234 / 1200; // ~0.5167 preview, 0.195 live
-  const postJanazahSurgeEndDp = isPreview ? 0.72 : 0.45;
-
-  if (dp <= janazahStartDp) {
-    if (!hasPostSunnah) {
-      return 0.26 * clamp01(dp / janazahStartDp);
+  const earlyDp = isPreview ? 0.25 : 0.14; // ~3m mark before Janazah
+  if (!hasPostSunnah) {
+    if (dp <= earlyDp) {
+      return 0.30 * clamp01(dp / earlyDp);
     }
-    const sunnahEndDp = isPreview ? 0.12 : 0.055;
-    if (dp <= sunnahEndDp) {
-      return 0.14 * clamp01(dp / sunnahEndDp);
-    }
-    return 0.14 + 0.12 * clamp01((dp - sunnahEndDp) / (janazahStartDp - sunnahEndDp));
+    return 0.30 + 0.70 * clamp01((dp - earlyDp) / (endDp - earlyDp));
+  }
+  const sunnahEndDp = isPreview ? 0.23 : 0.06;
+  const janazahEndDp = isPreview ? 0.55 : 0.20; // Hold majority during Sunnah Ba'diyyah & Janazah
+  if (dp <= sunnahEndDp) {
+    return 0.14 * clamp01(dp / sunnahEndDp);
+  }
+  if (dp <= earlyDp) {
+    return 0.14 + 0.14 * clamp01((dp - sunnahEndDp) / (earlyDp - sunnahEndDp));
   }
   if (dp <= janazahEndDp) {
-    // Hold Janazah cohorts steady throughout Janazah prayer (zero mid-prayer departures)
-    return 0.26 + 0.03 * clamp01((dp - janazahStartDp) / (janazahEndDp - janazahStartDp));
+    return 0.28 + 0.14 * clamp01((dp - earlyDp) / (janazahEndDp - earlyDp));
   }
-  if (dp <= postJanazahSurgeEndDp) {
-    // Post-Janazah worshippers stand & disperse gradually instead of emptying the Mataf suddenly
-    return 0.29 + 0.40 * clamp01((dp - janazahEndDp) / (postJanazahSurgeEndDp - janazahEndDp));
-  }
-  return 0.69 + 0.31 * clamp01((dp - postJanazahSurgeEndDp) / (endDp - postJanazahSurgeEndDp));
-}
-
-function getJanazahLifecycleTiming(state) {
-  const isPreview = Boolean(state.isPreview);
-  const janazahStartInDespawn = state.janazahStartInDespawnSec ?? (isPreview ? 15 : 170);
-  const janazahDur = state.janazahDurationSec || (isPreview ? 16 : 64);
-  const janazahDoneInDespawn = janazahStartInDespawn + janazahDur;
-  const preRiseDur = isPreview ? 1.2 : 2.2;
-  const unfoldPause = isPreview ? 0.35 : 0.75;
-  const sitDur = isPreview ? 1.75 : 2.8;
-  const sitLagStep = isPreview ? 0.22 : 0.35;
-  const postJanazahEnd = janazahDoneInDespawn + unfoldPause + sitLagStep * 2 + sitDur;
-  const despawnDur = Math.max(10, state.despawnDurationSec || (isPreview ? 60 : 1200));
-  const de =
-    state.despawnElapsedSec !== undefined
-      ? state.despawnElapsedSec
-      : clamp01(state.despawnProgress || 0) * despawnDur;
-  return {
-    isPreview,
-    de,
-    janazahStartInDespawn,
-    janazahDur,
-    janazahDoneInDespawn,
-    preRiseDur,
-    unfoldPause,
-    sitDur,
-    sitLagStep,
-    postJanazahEnd,
-    inWindow:
-      state.phase === 'DESPAWNING' &&
-      (Boolean(state.janazahActive) ||
-        (de >= janazahStartInDespawn - preRiseDur - 0.1 && de <= postJanazahEnd + 0.2)),
-  };
+  return 0.42 + 0.58 * clamp01((dp - janazahEndDp) / (endDp - janazahEndDp));
 }
 
 /**
@@ -570,11 +533,7 @@ export function evaluateJanazahPose(
       const p = dt / raiseWindow;
       const amt = p < 0.42 ? cubicEaseInOut(0, 1, p / 0.42) : 1 - cubicEaseInOut(0, 1, (p - 0.42) / 0.58);
       out.takbirRaise = amt;
-      if (i === 0) {
-        out.qiyamFold = p < 0.42 ? 0 : cubicEaseInOut(0, 1, (p - 0.42) / 0.58);
-      } else {
-        out.qiyamFold = 1 - amt * 0.85;
-      }
+      out.qiyamFold = 1 - amt * 0.85;
       out.rakahIndex = i + 1;
       out.rukn = 'janazah_takbir';
       return out;
@@ -689,59 +648,22 @@ function evaluateCohortLifecyclePose(cohortIdx, state, out, oscTime) {
   }
 
   if (state.phase === 'DESPAWNING') {
-    const jt = getJanazahLifecycleTiming(state);
-    const isPreview = jt.isPreview;
-    const isJanazahCohort = cohortIdx === 2 || cohortIdx === 3 || cohortIdx === 4;
-
+    const isPreview = Boolean(state.isPreview);
     // During Janazah prayer (+3 min after Tasleem), cohorts 2, 3, 4 stand in sync with the Imam (4 Takbeers, no ruku/sujood)
-    if (state.janazahActive && isJanazahCohort) {
+    if (state.janazahActive && (cohortIdx === 2 || cohortIdx === 3 || cohortIdx === 4)) {
       const lag = (cohortIdx - 2) * (isPreview ? 0.08 : 0.18);
       const jElapsed = Math.max(0, (state.janazahElapsedSec || 0) - lag);
       const jDur = state.janazahDurationSec || (isPreview ? 16 : 64);
       evaluateJanazahPose(jElapsed, jDur, out, oscTime);
       return out;
     }
-
-    const de = jt.de;
-    if (isJanazahCohort) {
-      // Smooth calm stand-up right before Janazah begins
-      if (de >= jt.janazahStartInDespawn - jt.preRiseDur && de < jt.janazahStartInDespawn) {
-        const riseLag = (cohortIdx - 2) * (isPreview ? 0.10 : 0.22);
-        const riseStart = jt.janazahStartInDespawn - jt.preRiseDur + riseLag * 0.5;
-        const riseSpan = Math.max(0.4, jt.janazahStartInDespawn - riseStart);
-        const sb = clamp01((de - riseStart) / riseSpan);
-        evaluateAuthenticCongregationPose(0, 2, out, oscTime, 'PREP_STAND', sb);
-        out.qiyamFold = 0;
-        out.rukn = 'janazah_stand';
-        return out;
-      }
-
-      // Smooth & calm sit-down after Janazah Tasleem for remaining worshippers
-      if (de >= jt.janazahDoneInDespawn && de < jt.postJanazahEnd) {
-        const postJanazahSec = de - jt.janazahDoneInDespawn;
-        const sitLag = (cohortIdx - 2) * jt.sitLagStep;
-        const localPost = Math.max(0, postJanazahSec - sitLag);
-        if (localPost < jt.unfoldPause) {
-          evaluateAuthenticCongregationPose(0, 2, out, oscTime, 'PREP_STAND', 1.0);
-          out.qiyamFold = 1.0 - cubicEaseInOut(0, 1, clamp01(localPost / jt.unfoldPause));
-          out.rukn = 'post_janazah_stand';
-          return out;
-        }
-        const sitFrac = clamp01((localPost - jt.unfoldPause) / jt.sitDur);
-        const sb = 1.0 - sitFrac;
-        evaluateAuthenticCongregationPose(0, 2, out, oscTime, 'PREP_STAND', sb);
-        out.qiyamFold = 0;
-        out.rukn = sitFrac < 0.88 ? 'post_janazah_sit' : 'dispersing';
-        return out;
-      }
-    }
-
     const postSunnahRakahs = state.postSunnahRakahs || 0;
     if (postSunnahRakahs <= 0 || cohortIdx === 5) {
       evaluateAuthenticCongregationPose(0, 2, out, oscTime, 'PREP_SIT', 1);
       out.rukn = 'dispersing';
       return out;
     }
+    const de = state.despawnElapsedSec ?? 0;
     const s0 = isPreview ? cohortIdx * 0.22 : cohortIdx * 0.35;
     const riseDur = isPreview ? 0.7 : 1.4;
     const sunnahDur = isPreview ? 11.8 : 62.0;
@@ -777,33 +699,11 @@ function evaluateCohortLifecyclePose(cohortIdx, state, out, oscTime) {
 
 // ── GPU Geometry Baking Helpers ──────────────────────────────────────────────
 
-function writePackedPaletteCols(arrA, arrB, idx, skinHex, upperHex, lowerHex, armHex, headHex) {
-  const o = idx * 4;
-  const sR = (skinHex >> 16) & 255;
-  const sG = (skinHex >> 8) & 255;
-  const sB = skinHex & 255;
-  const uR = (upperHex >> 16) & 255;
-  const uG = (upperHex >> 8) & 255;
-  const uB = upperHex & 255;
-  const lR = (lowerHex >> 16) & 255;
-  const lG = (lowerHex >> 8) & 255;
-  const lB = lowerHex & 255;
-  const aR = (armHex >> 16) & 255;
-  const aG = (armHex >> 8) & 255;
-  const aB = armHex & 255;
-  const hR = (headHex >> 16) & 255;
-  const hG = (headHex >> 8) & 255;
-  const hB = headHex & 255;
-
-  arrA[o] = sR * 256 + sG;
-  arrA[o + 1] = sB * 256 + uR;
-  arrA[o + 2] = uG * 256 + uB;
-  arrA[o + 3] = lR * 256 + lG;
-
-  arrB[o] = lB * 256 + aR;
-  arrB[o + 1] = aG * 256 + aB;
-  arrB[o + 2] = hR * 256 + hG;
-  arrB[o + 3] = hB;
+function writeHexRgb(arr, idx, hex) {
+  const o = idx * 3;
+  arr[o] = (hex >> 16) & 255;
+  arr[o + 1] = (hex >> 8) & 255;
+  arr[o + 2] = hex & 255;
 }
 
 function mergeBoneParts(parts) {
@@ -844,7 +744,8 @@ function mergeBoneParts(parts) {
   const positions = new Float32Array(totalVerts * 3);
   const normals = new Float32Array(totalVerts * 3);
   const uvs = new Float32Array(totalVerts * 2);
-  const boneParts = new Float32Array(totalVerts * 3);
+  const boneIds = new Float32Array(totalVerts);
+  const partSpecs = new Float32Array(totalVerts * 2);
 
   let cursor = 0;
   for (let p = 0; p < prepared.length; p++) {
@@ -864,9 +765,9 @@ function mergeBoneParts(parts) {
         uvs[idx * 2] = uv.getX(i);
         uvs[idx * 2 + 1] = uv.getY(i);
       }
-      boneParts[idx * 3] = boneId;
-      boneParts[idx * 3 + 1] = roleId;
-      boneParts[idx * 3 + 2] = colChan;
+      boneIds[idx] = boneId;
+      partSpecs[idx * 2] = roleId;
+      partSpecs[idx * 2 + 1] = colChan;
     }
     cursor += count;
     if (item.ownsTemp) {
@@ -878,7 +779,8 @@ function mergeBoneParts(parts) {
   outGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   outGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   outGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  outGeo.setAttribute('aBonePart', new THREE.BufferAttribute(boneParts, 3));
+  outGeo.setAttribute('aBoneId', new THREE.BufferAttribute(boneIds, 1));
+  outGeo.setAttribute('aPartSpec', new THREE.BufferAttribute(partSpecs, 2));
   return outGeo;
 }
 
@@ -972,7 +874,7 @@ function getMakkahSectorId(x, z, zone, isSecondFloor = false) {
 function createGpuCrowdMaterial(baseMat, sharedUniforms) {
   const mat = baseMat.clone();
   const isShadow = Boolean(sharedUniforms.isShadow);
-  mat.customProgramCacheKey = () => (isShadow ? 'makkah_cong_shadow_v8' : 'makkah_cong_lambert_v8');
+  mat.customProgramCacheKey = () => (isShadow ? 'makkah_cong_shadow_v6' : 'makkah_cong_lambert_v6');
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWaveShadow = sharedUniforms.uWaveShadow;
@@ -985,7 +887,9 @@ function createGpuCrowdMaterial(baseMat, sharedUniforms) {
         .replace(
           '#include <common>',
           `#include <common>
-attribute vec4 aCrowdSpec;
+attribute float aWaveBucket;
+attribute float aCohort;
+attribute float aOrderParam;
 attribute float aNearHide;
 uniform vec4 uWaveShadow[${WAVE_BUCKET_COUNT}];
 uniform float uOrderMin;
@@ -997,15 +901,13 @@ uniform float uUseCohort;
           '#include <begin_vertex>',
           `#include <begin_vertex>
 #ifdef USE_INSTANCING
-  float mkOrderS = aCrowdSpec.z;
-  float mkVisS = step(0.5, 1.0 - aNearHide) * step(uOrderMin, mkOrderS) * step(mkOrderS, uOrderMax);
+  float mkVisS = step(0.5, 1.0 - aNearHide) * step(uOrderMin, aOrderParam) * step(aOrderParam, uOrderMax);
   if (mkVisS <= 0.001) {
     transformed = vec3(0.0);
   } else {
-    float mkCohAttrS = aCrowdSpec.y;
-    float mkIqS = floor((mkCohAttrS + 0.25) / 8.0);
-    float mkCohS = mkCohAttrS - mkIqS * 8.0;
-    float mkRawBucketS = (uUseCohort > 1.5) ? mkIqS : (uUseCohort > 0.5) ? mkCohS : aCrowdSpec.x;
+    float mkIqS = floor((aCohort + 0.25) / 8.0);
+    float mkCohS = aCohort - mkIqS * 8.0;
+    float mkRawBucketS = (uUseCohort > 1.5) ? mkIqS : (uUseCohort > 0.5) ? mkCohS : aWaveBucket;
     int mkWaveS = clamp(int(mkRawBucketS + 0.5), 0, ${WAVE_BUCKET_COUNT - 1});
     vec4 mkSh = uWaveShadow[mkWaveS];
     transformed.x *= mkSh.y;
@@ -1027,11 +929,18 @@ uniform float uUseCohort;
       .replace(
         '#include <common>',
         `#include <common>
-attribute vec3 aBonePart;
-attribute vec4 aCrowdSpec;
+attribute float aBoneId;
+attribute vec2 aPartSpec;
+attribute float aWaveBucket;
+attribute float aCohort;
+attribute float aOrderParam;
 attribute float aNearHide;
-attribute vec4 aColsA;
-attribute vec4 aColsB;
+attribute vec3 aColSkin;
+attribute vec3 aColUpper;
+attribute vec3 aColLower;
+attribute vec3 aColArm;
+attribute vec3 aColHead;
+attribute vec2 aMeta;
 varying vec3 vPartTint;
 uniform vec4 uBonePosScale[${TOTAL_BONE_UNIFORMS}];
 uniform vec4 uBoneQuat[${TOTAL_BONE_UNIFORMS}];
@@ -1046,24 +955,17 @@ vec3 mkQuatRotate(vec4 q, vec3 v) {
 vec3 mkSrgbToLin(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
-
-vec2 mkUnpack2(float p) {
-  float hi = floor((p + 0.25) / 256.0);
-  float lo = clamp(p - hi * 256.0, 0.0, 255.0);
-  return vec2(hi, lo) / 255.0;
-}
 `
       )
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
 #ifdef USE_INSTANCING
-  float mkCohAttrN = aCrowdSpec.y;
-  float mkIqN = floor((mkCohAttrN + 0.25) / 8.0);
-  float mkCohN = mkCohAttrN - mkIqN * 8.0;
-  float mkRawBucketN = (uUseCohort > 1.5) ? mkIqN : (uUseCohort > 0.5) ? mkCohN : aCrowdSpec.x;
+  float mkIqN = floor((aCohort + 0.25) / 8.0);
+  float mkCohN = aCohort - mkIqN * 8.0;
+  float mkRawBucketN = (uUseCohort > 1.5) ? mkIqN : (uUseCohort > 0.5) ? mkCohN : aWaveBucket;
   int mkWaveN = clamp(int(mkRawBucketN + 0.5), 0, ${WAVE_BUCKET_COUNT - 1});
-  int mkBoneN = clamp(int(aBonePart.x + 0.5), 0, ${BONES_PER_WAVE - 1});
+  int mkBoneN = clamp(int(aBoneId + 0.5), 0, ${BONES_PER_WAVE - 1});
   vec4 mkQN = uBoneQuat[mkWaveN * ${BONES_PER_WAVE} + mkBoneN];
   objectNormal = mkQuatRotate(mkQN, objectNormal);
 #endif
@@ -1074,59 +976,49 @@ vec2 mkUnpack2(float p) {
         `#include <begin_vertex>
 vPartTint = vec3(1.0);
 #ifdef USE_INSTANCING
-  float mkMetaY = floor((aCrowdSpec.w + 0.25) / 8.0);
-  float mkMetaX = aCrowdSpec.w - mkMetaY * 8.0;
-  float mkRole = aBonePart.y;
+  float mkRole = aPartSpec.x;
   float mkRoleVis = 1.0;
-  if (mkRole > 9.5) {
-    mkRoleVis = step(0.5, mkMetaX) * step(mkMetaX, 2.5);
-  } else if (mkRole > 7.5) {
-    mkRoleVis = step(1.5, mkMetaY);
+  if (mkRole > 7.5) {
+    mkRoleVis = step(1.5, aMeta.y);
   } else if (mkRole > 6.5) {
-    mkRoleVis = step(abs(mkMetaY - 1.0), 0.25);
+    mkRoleVis = step(abs(aMeta.y - 1.0), 0.25);
   } else if (mkRole > 5.5) {
-    mkRoleVis = step(mkMetaY, 0.5);
+    mkRoleVis = step(aMeta.y, 0.5);
   } else if (mkRole > 4.5) {
-    mkRoleVis = step(abs(mkMetaX - 3.0), 0.25);
+    mkRoleVis = step(abs(aMeta.x - 3.0), 0.25);
   } else if (mkRole > 3.5) {
-    mkRoleVis = step(abs(mkMetaX - 2.0), 0.25);
+    mkRoleVis = step(abs(aMeta.x - 2.0), 0.25);
   } else if (mkRole > 2.5) {
-    mkRoleVis = step(abs(mkMetaX - 1.0), 0.25);
+    mkRoleVis = step(abs(aMeta.x - 1.0), 0.25);
   } else if (mkRole > 1.5) {
-    mkRoleVis = step(mkMetaX, 0.5);
+    mkRoleVis = step(aMeta.x, 0.5);
   } else if (mkRole > 0.5) {
-    mkRoleVis = step(0.5, mkMetaX);
+    mkRoleVis = step(0.5, aMeta.x);
   }
 
-  float mkOrder = aCrowdSpec.z;
-  float mkVis = mkRoleVis * step(0.5, 1.0 - aNearHide) * step(uOrderMin, mkOrder) * step(mkOrder, uOrderMax);
-  float mkCohAttr = aCrowdSpec.y;
-  float mkIq = floor((mkCohAttr + 0.25) / 8.0);
-  float mkCoh = mkCohAttr - mkIq * 8.0;
-  float mkRawBucket = (uUseCohort > 1.5) ? mkIq : (uUseCohort > 0.5) ? mkCoh : aCrowdSpec.x;
+  float mkInEnter = clamp((uOrderMax - aOrderParam) * 18.0, 0.0, 1.0);
+  float mkInExit = clamp((aOrderParam - uOrderMin) * 18.0, 0.0, 1.0);
+  float mkVis = mkRoleVis * step(0.5, 1.0 - aNearHide) * mkInEnter * mkInExit;
+  float mkIq = floor((aCohort + 0.25) / 8.0);
+  float mkCoh = aCohort - mkIq * 8.0;
+  float mkRawBucket = (uUseCohort > 1.5) ? mkIq : (uUseCohort > 0.5) ? mkCoh : aWaveBucket;
   int mkWave = clamp(int(mkRawBucket + 0.5), 0, ${WAVE_BUCKET_COUNT - 1});
-  int mkBone = clamp(int(aBonePart.x + 0.5), 0, ${BONES_PER_WAVE - 1});
+  int mkBone = clamp(int(aBoneId + 0.5), 0, ${BONES_PER_WAVE - 1});
   int mkIdx = mkWave * ${BONES_PER_WAVE} + mkBone;
   vec4 mkPS = uBonePosScale[mkIdx];
   vec4 mkQ = uBoneQuat[mkIdx];
-  if (mkVis <= 0.5 || mkPS.w <= 0.0005) {
+  if (mkVis <= 0.001 || mkPS.w <= 0.0005) {
     transformed = vec3(0.0);
   } else {
     transformed.y *= mkPS.w;
     transformed = mkQuatRotate(mkQ, transformed) + mkPS.xyz;
-    float mkChan = aBonePart.z;
-    vec3 mkPartCol;
-    if (mkChan > 3.5) {
-      mkPartCol = vec3(mkUnpack2(aColsB.z), clamp(aColsB.w, 0.0, 255.0) / 255.0);
-    } else if (mkChan > 2.5) {
-      mkPartCol = vec3(mkUnpack2(aColsB.x).y, mkUnpack2(aColsB.y));
-    } else if (mkChan > 1.5) {
-      mkPartCol = vec3(mkUnpack2(aColsA.w), mkUnpack2(aColsB.x).x);
-    } else if (mkChan > 0.5) {
-      mkPartCol = vec3(mkUnpack2(aColsA.y).y, mkUnpack2(aColsA.z));
-    } else {
-      mkPartCol = vec3(mkUnpack2(aColsA.x), mkUnpack2(aColsA.y).x);
-    }
+    transformed *= mkVis;
+    float mkChan = aPartSpec.y;
+    vec3 mkPartCol = aColSkin;
+    if (mkChan > 3.5) mkPartCol = aColHead;
+    else if (mkChan > 2.5) mkPartCol = aColArm;
+    else if (mkChan > 1.5) mkPartCol = aColLower;
+    else if (mkChan > 0.5) mkPartCol = aColUpper;
     vPartTint = mkSrgbToLin(mkPartCol);
   }
 #endif
@@ -1153,7 +1045,7 @@ diffuseColor.rgb *= vPartTint;
 
 function createGpuWalkMaterial(baseMat, isShadow = false) {
   const mat = baseMat.clone();
-  mat.customProgramCacheKey = () => (isShadow ? 'makkah_walk_shadow_v4' : 'makkah_walk_lambert_v4');
+  mat.customProgramCacheKey = () => (isShadow ? 'makkah_walk_shadow_v2' : 'makkah_walk_lambert_v2');
 
   mat.onBeforeCompile = (shader) => {
     if (isShadow) {
@@ -1181,10 +1073,14 @@ attribute vec4 aWalkAnim;
       .replace(
         '#include <common>',
         `#include <common>
-attribute vec3 aBonePart;
+attribute float aBoneId;
+attribute vec2 aPartSpec;
 attribute vec4 aWalkAnim;
-attribute vec4 aColsA;
-attribute vec4 aColsB;
+attribute vec3 aColSkin;
+attribute vec3 aColUpper;
+attribute vec3 aColLower;
+attribute vec3 aColArm;
+attribute vec3 aColHead;
 attribute vec2 aMeta;
 varying vec3 vWalkTint;
 
@@ -1197,19 +1093,13 @@ vec3 mkRotX(vec3 v, float ang) {
 vec3 mkWalkSrgbToLin(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
-
-vec2 mkWalkUnpack2(float p) {
-  float hi = floor((p + 0.25) / 256.0);
-  float lo = clamp(p - hi * 256.0, 0.0, 255.0);
-  return vec2(hi, lo) / 255.0;
-}
 `
       )
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
 #ifdef USE_INSTANCING
-  int wBoneN = clamp(int(aBonePart.x + 0.5), 0, 5);
+  int wBoneN = clamp(int(aBoneId + 0.5), 0, 5);
   float wAngN = 0.0;
   float wSwingN = sin(aWalkAnim.x) * aWalkAnim.y;
   if (wBoneN == 1) wAngN = wSwingN * 0.44;
@@ -1227,11 +1117,9 @@ vec2 mkWalkUnpack2(float p) {
         `#include <begin_vertex>
 vWalkTint = vec3(1.0);
 #ifdef USE_INSTANCING
-  float wRole = aBonePart.y;
+  float wRole = aPartSpec.x;
   float wRoleVis = 1.0;
-  if (wRole > 9.5) {
-    wRoleVis = step(0.5, aMeta.x) * step(aMeta.x, 2.5);
-  } else if (wRole > 8.5) {
+  if (wRole > 8.5) {
     wRoleVis = step(2.5, aMeta.y);
   } else if (wRole > 7.5) {
     wRoleVis = step(1.5, aMeta.y);
@@ -1254,7 +1142,7 @@ vWalkTint = vec3(1.0);
   if (wRoleVis <= 0.5) {
     transformed = vec3(0.0);
   } else {
-    int wBone = clamp(int(aBonePart.x + 0.5), 0, 5);
+    int wBone = clamp(int(aBoneId + 0.5), 0, 5);
     float wSwing = sin(aWalkAnim.x) * aWalkAnim.y;
     float standT = clamp(aWalkAnim.z, 0.0, 1.0);
     if (wBone == 1) {
@@ -1279,19 +1167,12 @@ vWalkTint = vec3(1.0);
       transformed.y *= mix(1.0, 0.62, crouch);
       transformed.z -= crouch * 0.09 * clamp(1.0 - position.y * 0.65, 0.0, 1.0);
     }
-    float wChan = aBonePart.z;
-    vec3 wCol;
-    if (wChan > 3.5) {
-      wCol = vec3(mkWalkUnpack2(aColsB.z), clamp(aColsB.w, 0.0, 255.0) / 255.0);
-    } else if (wChan > 2.5) {
-      wCol = vec3(mkWalkUnpack2(aColsB.x).y, mkWalkUnpack2(aColsB.y));
-    } else if (wChan > 1.5) {
-      wCol = vec3(mkWalkUnpack2(aColsA.w), mkWalkUnpack2(aColsB.x).x);
-    } else if (wChan > 0.5) {
-      wCol = vec3(mkWalkUnpack2(aColsA.y).y, mkWalkUnpack2(aColsA.z));
-    } else {
-      wCol = vec3(mkWalkUnpack2(aColsA.x), mkWalkUnpack2(aColsA.y).x);
-    }
+    float wChan = aPartSpec.y;
+    vec3 wCol = aColSkin;
+    if (wChan > 3.5) wCol = aColHead;
+    else if (wChan > 2.5) wCol = aColArm;
+    else if (wChan > 1.5) wCol = aColLower;
+    else if (wChan > 0.5) wCol = aColUpper;
     vWalkTint = mkWalkSrgbToLin(wCol);
   }
 #endif
@@ -1578,17 +1459,22 @@ export class SynchronizedPrayerAnimator {
     this._isPreAdhan = false;
     this._activePrayerId = 'dhuhr';
     this._cohortSitOnArrive = new Uint8Array(WAVE_BUCKET_COUNT);
-    this._cohortStandFrac = new Float32Array(WAVE_BUCKET_COUNT);
 
     // Object-pooled GPU walking crowd buffers
     this._walkerGroup = null;
     this._walkAnimData = null;
     this._walkAnimAttr = null;
-    this._walkColsAData = null;
-    this._walkColsBData = null;
+    this._walkColSkinData = null;
+    this._walkColUpperData = null;
+    this._walkColLowerData = null;
+    this._walkColArmData = null;
+    this._walkColHeadData = null;
     this._walkMetaData = null;
-    this._walkColsAAttr = null;
-    this._walkColsBAttr = null;
+    this._walkColSkinAttr = null;
+    this._walkColUpperAttr = null;
+    this._walkColLowerAttr = null;
+    this._walkColArmAttr = null;
+    this._walkColHeadAttr = null;
     this._walkMetaAttr = null;
     this._walkMesh = null;
     this._walkShadowMesh = null;
@@ -1780,59 +1666,7 @@ export class SynchronizedPrayerAnimator {
     const gAbayaLowerTmp = shiftLower(lowGeos.cAbayaLowerGeoLow);
     gAbayaLowerTmp.scale(1.06, 1.02, 0.94);
     const gTrouserLowerTmp = shiftLower(lowGeos.cTrouserPelvisGeoLow);
-    const trouserLegLowTmp = new THREE.LatheGeometry(
-      [
-        new THREE.Vector2(0.0, -0.755),
-        new THREE.Vector2(0.047, -0.748),
-        new THREE.Vector2(0.056, -0.66),
-        new THREE.Vector2(0.062, -0.37),
-        new THREE.Vector2(0.072, -0.15),
-        new THREE.Vector2(0.078, 0.0),
-        new THREE.Vector2(0.0, 0.015),
-      ],
-      7
-    );
-    const maleFootNubTmp = new THREE.BoxGeometry(0.072, 0.048, 0.16);
     const femaleFootNubTmp = new THREE.BoxGeometry(0.056, 0.036, 0.12);
-
-    const makeKneelingDrapeTmp = (innerW, frontZ, backZ, hipY, kneeY) => {
-      const shape = new THREE.Shape();
-      shape.moveTo(backZ, 0.008);
-      shape.lineTo(frontZ, 0.008);
-      shape.quadraticCurveTo(frontZ + 0.024, kneeY * 0.55, frontZ + 0.005, kneeY);
-      shape.lineTo(0.01, hipY);
-      shape.quadraticCurveTo(-0.07, hipY + 0.012, -0.135, hipY - 0.006);
-      shape.quadraticCurveTo(backZ - 0.004, hipY * 0.62, backZ - 0.01, 0.062);
-      shape.closePath();
-      const g = new THREE.ExtrudeGeometry(shape, {
-        depth: innerW,
-        bevelEnabled: true,
-        bevelThickness: 0.026,
-        bevelSize: 0.020,
-        bevelSegments: 2,
-        curveSegments: 3,
-      });
-      g.translate(0, 0, -innerW * 0.5);
-      g.rotateY(-Math.PI * 0.5);
-      g.computeVertexNormals();
-      return g;
-    };
-    const kneelThobeTmp = makeKneelingDrapeTmp(0.24, 0.225, -0.195, 0.224, 0.094);
-    const kneelIzarTmp = makeKneelingDrapeTmp(0.23, 0.22, -0.12, 0.224, 0.096);
-    const kneelIzarCalfTmp = new THREE.CylinderGeometry(0.042, 0.036, 0.16, 6);
-    kneelIzarCalfTmp.rotateX(Math.PI * 0.5);
-    const kneelTrouPelvisTmp = new THREE.CylinderGeometry(0.145, 0.150, 0.14, 7);
-    kneelTrouPelvisTmp.scale(1.02, 1.0, 0.72);
-    kneelTrouPelvisTmp.translate(0, 0.162, -0.045);
-    const kneelTrouThighTmp = new THREE.CylinderGeometry(0.056, 0.066, 0.27, 7);
-    kneelTrouThighTmp.rotateX(1.98);
-    kneelTrouThighTmp.translate(0, 0.120, 0.095);
-    const kneelTrouKneeTmp = new THREE.SphereGeometry(0.056, 6, 5);
-    kneelTrouKneeTmp.translate(0, 0.060, 0.222);
-    const kneelTrouShinTmp = new THREE.CylinderGeometry(0.054, 0.042, 0.42, 7);
-    kneelTrouShinTmp.rotateX(Math.PI * 0.5);
-    kneelTrouShinTmp.translate(0, 0.048, 0.01);
-    const kneelFootTmp = new THREE.BoxGeometry(0.068, 0.044, 0.13);
 
     const upperArmLowGeo = trackLocal(
       new THREE.LatheGeometry(
@@ -1870,40 +1704,15 @@ export class SynchronizedPrayerAnimator {
         { geo: upperArmLowGeo, boneId: 5, roleId: 0, colChan: 3 },
         { geo: forearmLowGeo, boneId: 6, roleId: 0, colChan: 3 },
         { geo: forearmLowGeo, boneId: 7, roleId: 0, colChan: 3 },
-        // Kneeling/Sujud/Sitting lower body (boneId: 1) — anatomical folded silhouettes, zero domes
-        { geo: geos.cFemaleKneelingAbayaGeo, boneId: 1, roleId: 2, colChan: 2 },
-        { geo: femaleFootNubTmp, boneId: 1, roleId: 2, colChan: 0, offset: [0.068, 0.022, -0.235] },
-        { geo: femaleFootNubTmp, boneId: 1, roleId: 2, colChan: 0, offset: [-0.068, 0.022, -0.235] },
-        { geo: kneelIzarTmp, boneId: 1, roleId: 3, colChan: 2 },
-        { geo: kneelIzarCalfTmp, boneId: 1, roleId: 3, colChan: 0, offset: [0.082, 0.042, -0.15] },
-        { geo: kneelIzarCalfTmp, boneId: 1, roleId: 3, colChan: 0, offset: [-0.082, 0.042, -0.15] },
-        { geo: kneelFootTmp, boneId: 1, roleId: 3, colChan: 0, offset: [0.082, 0.028, -0.245] },
-        { geo: kneelFootTmp, boneId: 1, roleId: 3, colChan: 0, offset: [-0.082, 0.028, -0.245] },
-        { geo: kneelThobeTmp, boneId: 1, roleId: 4, colChan: 2 },
-        { geo: kneelFootTmp, boneId: 1, roleId: 4, colChan: 0, offset: [0.080, 0.028, -0.245] },
-        { geo: kneelFootTmp, boneId: 1, roleId: 4, colChan: 0, offset: [-0.080, 0.028, -0.245] },
-        { geo: kneelTrouPelvisTmp, boneId: 1, roleId: 5, colChan: 2 },
-        { geo: kneelTrouThighTmp, boneId: 1, roleId: 5, colChan: 2, offset: [0.088, 0, 0] },
-        { geo: kneelTrouThighTmp, boneId: 1, roleId: 5, colChan: 2, offset: [-0.088, 0, 0] },
-        { geo: kneelTrouKneeTmp, boneId: 1, roleId: 5, colChan: 2, offset: [0.088, 0, 0] },
-        { geo: kneelTrouKneeTmp, boneId: 1, roleId: 5, colChan: 2, offset: [-0.088, 0, 0] },
-        { geo: kneelTrouShinTmp, boneId: 1, roleId: 5, colChan: 2, offset: [0.086, 0, 0] },
-        { geo: kneelTrouShinTmp, boneId: 1, roleId: 5, colChan: 2, offset: [-0.086, 0, 0] },
-        { geo: kneelFootTmp, boneId: 1, roleId: 5, colChan: 0, offset: [0.084, 0.028, -0.245] },
-        { geo: kneelFootTmp, boneId: 1, roleId: 5, colChan: 0, offset: [-0.084, 0.028, -0.245] },
-        // Standing/Ruku lower body (boneId: 0)
-        { geo: lowGeos.cLegBareGeoLow, boneId: 0, roleId: 10, colChan: 0, offset: [0.086, 0, 0] },
-        { geo: lowGeos.cLegBareGeoLow, boneId: 0, roleId: 10, colChan: 0, offset: [-0.086, 0, 0] },
+        { geo: lowGeos.cSeatedLowerGeoLow, boneId: 1, roleId: 0, colChan: 2 },
+        { geo: lowGeos.cLegBareGeoLow, boneId: 0, roleId: 1, colChan: 0, offset: [0.086, 0, 0] },
+        { geo: lowGeos.cLegBareGeoLow, boneId: 0, roleId: 1, colChan: 0, offset: [-0.086, 0, 0] },
         { geo: femaleFootNubTmp, boneId: 0, roleId: 2, colChan: 0, offset: [0.068, -0.822, 0.022] },
         { geo: femaleFootNubTmp, boneId: 0, roleId: 2, colChan: 0, offset: [-0.068, -0.822, 0.022] },
         { geo: gAbayaLowerTmp, boneId: 0, roleId: 2, colChan: 2 },
         { geo: gIzarLowerTmp, boneId: 0, roleId: 3, colChan: 2 },
         { geo: gThobeLowerTmp, boneId: 0, roleId: 4, colChan: 2 },
         { geo: gTrouserLowerTmp, boneId: 0, roleId: 5, colChan: 2 },
-        { geo: trouserLegLowTmp, boneId: 0, roleId: 5, colChan: 2, offset: [0.086, 0, 0] },
-        { geo: trouserLegLowTmp, boneId: 0, roleId: 5, colChan: 2, offset: [-0.086, 0, 0] },
-        { geo: maleFootNubTmp, boneId: 0, roleId: 5, colChan: 0, offset: [0.086, -0.772, 0.045] },
-        { geo: maleFootNubTmp, boneId: 0, roleId: 5, colChan: 0, offset: [-0.086, -0.772, 0.045] },
         { geo: geos.cTaqiyahGeo, boneId: 3, roleId: 6, colChan: 4 },
         { geo: geos.cShemaghGeo, boneId: 3, roleId: 7, colChan: 4 },
         { geo: lowGeos.cHijabGeoLow, boneId: 3, roleId: 8, colChan: 4 },
@@ -1919,15 +1728,8 @@ export class SynchronizedPrayerAnimator {
     lod1UpperArmTmp.translate(0, -0.115, 0);
     const lod1ForearmTmp = new THREE.CylinderGeometry(0.04, 0.032, 0.26, 4, 1);
     lod1ForearmTmp.translate(0, -0.11, 0);
-    const lod1KneelRobeHipTmp = new THREE.BoxGeometry(0.30, 0.14, 0.18);
-    lod1KneelRobeHipTmp.translate(0, 0.13, -0.07);
-    const lod1KneelRobeBaseTmp = new THREE.BoxGeometry(0.29, 0.088, 0.42);
-    lod1KneelRobeBaseTmp.translate(0, 0.046, 0.02);
-    const lod1KneelTrouPelvisTmp = new THREE.BoxGeometry(0.28, 0.13, 0.17);
-    lod1KneelTrouPelvisTmp.translate(0, 0.145, -0.05);
-    const lod1KneelTrouLegTmp = new THREE.BoxGeometry(0.10, 0.092, 0.42);
-    const lod1KneelFootPairTmp = new THREE.BoxGeometry(0.22, 0.042, 0.11);
-    lod1KneelFootPairTmp.translate(0, 0.024, -0.24);
+    const lod1SeatedTmp = new THREE.BoxGeometry(0.46, 0.36, 0.54);
+    lod1SeatedTmp.translate(0, 0.18, 0);
     const lod1LegPairTmp = new THREE.BoxGeometry(0.24, 0.76, 0.12);
     lod1LegPairTmp.translate(0, -0.39, 0.01);
     const lod1FootPairTmp = new THREE.BoxGeometry(0.18, 0.038, 0.12);
@@ -1943,9 +1745,6 @@ export class SynchronizedPrayerAnimator {
     lod1ThobeTmp.translate(0, -0.34, 0);
     const lod1TrouserTmp = new THREE.BoxGeometry(0.35, 0.24, 0.28);
     lod1TrouserTmp.translate(0, -0.01, 0);
-    const lod1TrouserLegTmp = new THREE.BoxGeometry(0.105, 0.68, 0.125);
-    const lod1TrouserFootPairTmp = new THREE.BoxGeometry(0.24, 0.048, 0.15);
-    lod1TrouserFootPairTmp.translate(0, -0.772, 0.045);
     const lod1TaqTmp = new THREE.CylinderGeometry(0.098, 0.114, 0.11, 5, 1);
     lod1TaqTmp.translate(0, 0.075, 0);
     const lod1ShemTmp = new THREE.CylinderGeometry(0.11, 0.155, 0.24, 5, 1);
@@ -1962,25 +1761,13 @@ export class SynchronizedPrayerAnimator {
         { geo: lod1UpperArmTmp, boneId: 5, roleId: 0, colChan: 3 },
         { geo: lod1ForearmTmp, boneId: 6, roleId: 0, colChan: 3 },
         { geo: lod1ForearmTmp, boneId: 7, roleId: 0, colChan: 3 },
-        { geo: lod1KneelRobeHipTmp, boneId: 1, roleId: 2, colChan: 2 },
-        { geo: lod1KneelRobeBaseTmp, boneId: 1, roleId: 2, colChan: 2 },
-        { geo: lod1KneelRobeHipTmp, boneId: 1, roleId: 3, colChan: 2 },
-        { geo: lod1KneelRobeBaseTmp, boneId: 1, roleId: 3, colChan: 2 },
-        { geo: lod1KneelRobeHipTmp, boneId: 1, roleId: 4, colChan: 2 },
-        { geo: lod1KneelRobeBaseTmp, boneId: 1, roleId: 4, colChan: 2 },
-        { geo: lod1KneelTrouPelvisTmp, boneId: 1, roleId: 5, colChan: 2 },
-        { geo: lod1KneelTrouLegTmp, boneId: 1, roleId: 5, colChan: 2, offset: [0.086, 0.052, 0.02] },
-        { geo: lod1KneelTrouLegTmp, boneId: 1, roleId: 5, colChan: 2, offset: [-0.086, 0.052, 0.02] },
-        { geo: lod1KneelFootPairTmp, boneId: 1, roleId: 5, colChan: 0 },
-        { geo: lod1LegPairTmp, boneId: 0, roleId: 10, colChan: 0 },
+        { geo: lod1SeatedTmp, boneId: 1, roleId: 0, colChan: 2 },
+        { geo: lod1LegPairTmp, boneId: 0, roleId: 1, colChan: 0 },
         { geo: lod1FootPairTmp, boneId: 0, roleId: 2, colChan: 0 },
         { geo: lod1AbayaTmp, boneId: 0, roleId: 2, colChan: 2 },
         { geo: lod1IzarTmp, boneId: 0, roleId: 3, colChan: 2 },
         { geo: lod1ThobeTmp, boneId: 0, roleId: 4, colChan: 2 },
         { geo: lod1TrouserTmp, boneId: 0, roleId: 5, colChan: 2 },
-        { geo: lod1TrouserLegTmp, boneId: 0, roleId: 5, colChan: 2, offset: [0.086, -0.42, 0.005] },
-        { geo: lod1TrouserLegTmp, boneId: 0, roleId: 5, colChan: 2, offset: [-0.086, -0.42, 0.005] },
-        { geo: lod1TrouserFootPairTmp, boneId: 0, roleId: 5, colChan: 0 },
         { geo: lod1TaqTmp, boneId: 3, roleId: 6, colChan: 4 },
         { geo: lod1ShemTmp, boneId: 3, roleId: 7, colChan: 4 },
         { geo: lod1HijabTmp, boneId: 3, roleId: 8, colChan: 4 },
@@ -1994,31 +1781,17 @@ export class SynchronizedPrayerAnimator {
     gIzarLowerTmp.dispose();
     gAbayaLowerTmp.dispose();
     gTrouserLowerTmp.dispose();
-    kneelThobeTmp.dispose();
-    kneelIzarTmp.dispose();
-    kneelIzarCalfTmp.dispose();
-    kneelTrouPelvisTmp.dispose();
-    kneelTrouThighTmp.dispose();
-    kneelTrouKneeTmp.dispose();
-    kneelTrouShinTmp.dispose();
-    kneelFootTmp.dispose();
     lod1HeadTmp.dispose();
     lod1TorsoTmp.dispose();
     lod1UpperArmTmp.dispose();
     lod1ForearmTmp.dispose();
-    lod1KneelRobeHipTmp.dispose();
-    lod1KneelRobeBaseTmp.dispose();
-    lod1KneelTrouPelvisTmp.dispose();
-    lod1KneelTrouLegTmp.dispose();
-    lod1KneelFootPairTmp.dispose();
+    lod1SeatedTmp.dispose();
     lod1LegPairTmp.dispose();
     lod1FootPairTmp.dispose();
     lod1AbayaTmp.dispose();
     lod1IzarTmp.dispose();
     lod1ThobeTmp.dispose();
     lod1TrouserTmp.dispose();
-    lod1TrouserLegTmp.dispose();
-    lod1TrouserFootPairTmp.dispose();
     lod1TaqTmp.dispose();
     lod1ShemTmp.dispose();
     lod1HijabTmp.dispose();
@@ -2060,13 +1833,18 @@ export class SynchronizedPrayerAnimator {
       const box = new THREE.Box3();
       const sCount = bucket.length;
 
-      const crowdSpecArr = new Float32Array(sCount * 4);
+      const waveArr = new Float32Array(sCount);
+      const cohortArr = new Float32Array(sCount);
       const orderArr = new Float32Array(sCount);
       const nearHideArr = new Float32Array(sCount);
       const shadowHideArr = new Float32Array(sCount);
 
-      const colsAArr = new Float32Array(sCount * 4);
-      const colsBArr = new Float32Array(sCount * 4);
+      const colSkinArr = new Uint8Array(sCount * 3);
+      const colUpperArr = new Uint8Array(sCount * 3);
+      const colLowerArr = new Uint8Array(sCount * 3);
+      const colArmArr = new Uint8Array(sCount * 3);
+      const colHeadArr = new Uint8Array(sCount * 3);
+      const metaArr = new Float32Array(sCount * 2);
 
       const geoLod0 = trackLocal(createSectorSharedGeometry(baseUnifiedLod0));
       const geoLod1 = trackLocal(createSectorSharedGeometry(baseUnifiedLod1));
@@ -2104,56 +1882,61 @@ export class SynchronizedPrayerAnimator {
 
         const d = layout.reactionDelay[s];
         const wBucket = Math.min(5, Math.max(0, Math.round(((d - 0.05) / 0.2) * 5)));
+        waveArr[k] = wBucket;
         const baseCohort = layout.cohort ? layout.cohort[s] : 0;
         const iqWave = getIqamahWaveBucket(s, layout);
-        const orderVal = layout.orderParam[s];
-        orderArr[k] = orderVal;
+        cohortArr[k] = baseCohort + iqWave * 8;
+        orderArr[k] = layout.orderParam[s];
         nearHideArr[k] = 0;
         shadowHideArr[k] = 0;
 
-        writePackedPaletteCols(
-          colsAArr,
-          colsBArr,
-          k,
-          layout.skinHex[s],
-          layout.upperHex[s],
-          layout.lowerHex[s],
-          layout.armHex[s],
-          layout.headgearHex[s]
-        );
+        writeHexRgb(colSkinArr, k, layout.skinHex[s]);
+        writeHexRgb(colUpperArr, k, layout.upperHex[s]);
+        writeHexRgb(colLowerArr, k, layout.lowerHex[s]);
+        writeHexRgb(colArmArr, k, layout.armHex[s]);
+        writeHexRgb(colHeadArr, k, layout.headgearHex[s]);
 
         const isFemale = layout.isFemale[s] === 1;
         const ok = layout.outfitKind[s];
         const hg = layout.headgearKind[s];
-        const metaX = isFemale ? 0.0 : ok === 1 ? 1.0 : ok === 0 ? 3.0 : 2.0;
-        const metaY = isFemale ? 2.0 : hg === 2 || hg === 3 ? 1.0 : 0.0;
-
-        crowdSpecArr[k * 4] = wBucket;
-        crowdSpecArr[k * 4 + 1] = baseCohort + iqWave * 8;
-        crowdSpecArr[k * 4 + 2] = orderVal;
-        crowdSpecArr[k * 4 + 3] = metaX + metaY * 8.0;
+        metaArr[k * 2] = isFemale ? 0.0 : ok === 1 ? 1.0 : ok === 0 ? 3.0 : 2.0;
+        metaArr[k * 2 + 1] = isFemale ? 2.0 : hg === 2 || hg === 3 ? 1.0 : 0.0;
       }
 
       meshLod0.instanceMatrix.needsUpdate = true;
       meshLod1.instanceMatrix = meshLod0.instanceMatrix;
       meshShadow.instanceMatrix.needsUpdate = true;
 
-      const attrCrowdSpec = new THREE.InstancedBufferAttribute(crowdSpecArr, 4);
+      const attrWave = new THREE.InstancedBufferAttribute(waveArr, 1);
+      const attrCohort = new THREE.InstancedBufferAttribute(cohortArr, 1);
+      const attrOrder = new THREE.InstancedBufferAttribute(orderArr, 1);
       const nearAttr = new THREE.InstancedBufferAttribute(nearHideArr, 1);
       nearAttr.setUsage(THREE.DynamicDrawUsage);
       const shadowNearAttr = new THREE.InstancedBufferAttribute(shadowHideArr, 1);
       shadowNearAttr.setUsage(THREE.DynamicDrawUsage);
 
-      const attrColsA = new THREE.InstancedBufferAttribute(colsAArr, 4);
-      const attrColsB = new THREE.InstancedBufferAttribute(colsBArr, 4);
+      const attrColSkin = new THREE.InstancedBufferAttribute(colSkinArr, 3, true);
+      const attrColUpper = new THREE.InstancedBufferAttribute(colUpperArr, 3, true);
+      const attrColLower = new THREE.InstancedBufferAttribute(colLowerArr, 3, true);
+      const attrColArm = new THREE.InstancedBufferAttribute(colArmArr, 3, true);
+      const attrColHead = new THREE.InstancedBufferAttribute(colHeadArr, 3, true);
+      const attrMeta = new THREE.InstancedBufferAttribute(metaArr, 2);
 
       for (const g of [geoLod0, geoLod1]) {
-        g.setAttribute('aCrowdSpec', attrCrowdSpec);
+        g.setAttribute('aWaveBucket', attrWave);
+        g.setAttribute('aCohort', attrCohort);
+        g.setAttribute('aOrderParam', attrOrder);
         g.setAttribute('aNearHide', nearAttr);
-        g.setAttribute('aColsA', attrColsA);
-        g.setAttribute('aColsB', attrColsB);
+        g.setAttribute('aColSkin', attrColSkin);
+        g.setAttribute('aColUpper', attrColUpper);
+        g.setAttribute('aColLower', attrColLower);
+        g.setAttribute('aColArm', attrColArm);
+        g.setAttribute('aColHead', attrColHead);
+        g.setAttribute('aMeta', attrMeta);
       }
-      geoShadow.setAttribute('aCrowdSpec', attrCrowdSpec);
+      geoShadow.setAttribute('aWaveBucket', attrWave);
+      geoShadow.setAttribute('aCohort', attrCohort);
+      geoShadow.setAttribute('aOrderParam', attrOrder);
       geoShadow.setAttribute('aNearHide', shadowNearAttr);
 
       box.min.x -= 2.4;
@@ -2255,16 +2038,28 @@ export class SynchronizedPrayerAnimator {
     this._walkAnimAttr = new THREE.InstancedBufferAttribute(this._walkAnimData, 4);
     this._walkAnimAttr.setUsage(THREE.DynamicDrawUsage);
 
-    this._walkColsAData = new Float32Array(MAX_WALKER_POOL * 4);
-    this._walkColsBData = new Float32Array(MAX_WALKER_POOL * 4);
+    this._walkColSkinData = new Uint8Array(MAX_WALKER_POOL * 3);
+    this._walkColUpperData = new Uint8Array(MAX_WALKER_POOL * 3);
+    this._walkColLowerData = new Uint8Array(MAX_WALKER_POOL * 3);
+    this._walkColArmData = new Uint8Array(MAX_WALKER_POOL * 3);
+    this._walkColHeadData = new Uint8Array(MAX_WALKER_POOL * 3);
     this._walkMetaData = new Float32Array(MAX_WALKER_POOL * 2);
 
-    this._walkColsAAttr = new THREE.InstancedBufferAttribute(this._walkColsAData, 4);
-    this._walkColsAAttr.setUsage(THREE.DynamicDrawUsage);
-    this._walkColsBAttr = new THREE.InstancedBufferAttribute(this._walkColsBData, 4);
-    this._walkColsBAttr.setUsage(THREE.DynamicDrawUsage);
+    this._walkColSkinAttr = new THREE.InstancedBufferAttribute(this._walkColSkinData, 3, true);
+    this._walkColSkinAttr.setUsage(THREE.DynamicDrawUsage);
+    this._walkColUpperAttr = new THREE.InstancedBufferAttribute(this._walkColUpperData, 3, true);
+    this._walkColUpperAttr.setUsage(THREE.DynamicDrawUsage);
+    this._walkColLowerAttr = new THREE.InstancedBufferAttribute(this._walkColLowerData, 3, true);
+    this._walkColLowerAttr.setUsage(THREE.DynamicDrawUsage);
+    this._walkColArmAttr = new THREE.InstancedBufferAttribute(this._walkColArmData, 3, true);
+    this._walkColArmAttr.setUsage(THREE.DynamicDrawUsage);
+    this._walkColHeadAttr = new THREE.InstancedBufferAttribute(this._walkColHeadData, 3, true);
+    this._walkColHeadAttr.setUsage(THREE.DynamicDrawUsage);
     this._walkMetaAttr = new THREE.InstancedBufferAttribute(this._walkMetaData, 2);
     this._walkMetaAttr.setUsage(THREE.DynamicDrawUsage);
+
+    const legTrouTmp = lowGeos.cLegBareGeoLow.clone();
+    legTrouTmp.scale(1.12, 0.96, 1.12);
 
     const walkUnifiedGeo = trackLocal(
       mergeBoneParts([
@@ -2276,18 +2071,16 @@ export class SynchronizedPrayerAnimator {
         { geo: forearmLowGeo, boneId: 1, roleId: 0, colChan: 3, offset: [0.195, 1.11, 0] },
         { geo: forearmLowGeo, boneId: 2, roleId: 0, colChan: 3, offset: [-0.195, 1.11, 0] },
         { geo: lowGeos.cTorsoGeoLow, boneId: 0, roleId: 1, colChan: 1, offset: [0, 1.175, 0] },
-        { geo: lowGeos.cLegBareGeoLow, boneId: 3, roleId: 10, colChan: 0, offset: [0.086, 0.85, 0] },
-        { geo: lowGeos.cLegBareGeoLow, boneId: 4, roleId: 10, colChan: 0, offset: [-0.086, 0.85, 0] },
+        { geo: lowGeos.cLegBareGeoLow, boneId: 3, roleId: 1, colChan: 0, offset: [0.086, 0.85, 0] },
+        { geo: lowGeos.cLegBareGeoLow, boneId: 4, roleId: 1, colChan: 0, offset: [-0.086, 0.85, 0] },
         { geo: femaleFootNubTmp, boneId: 3, roleId: 2, colChan: 0, offset: [0.068, 0.024, 0.025] },
         { geo: femaleFootNubTmp, boneId: 4, roleId: 2, colChan: 0, offset: [-0.068, 0.024, 0.025] },
         { geo: geos.cAbayaGeo, boneId: 5, roleId: 2, colChan: 2 },
         { geo: lowGeos.cIzarGeoLow, boneId: 5, roleId: 3, colChan: 2 },
         { geo: lowGeos.cThobeGeoLow, boneId: 5, roleId: 4, colChan: 2 },
         { geo: lowGeos.cTrouserPelvisGeoLow, boneId: 0, roleId: 5, colChan: 2 },
-        { geo: trouserLegLowTmp, boneId: 3, roleId: 5, colChan: 2, offset: [0.086, 0.85, 0] },
-        { geo: trouserLegLowTmp, boneId: 4, roleId: 5, colChan: 2, offset: [-0.086, 0.85, 0] },
-        { geo: maleFootNubTmp, boneId: 3, roleId: 5, colChan: 0, offset: [0.086, 0.078, 0.045] },
-        { geo: maleFootNubTmp, boneId: 4, roleId: 5, colChan: 0, offset: [-0.086, 0.078, 0.045] },
+        { geo: legTrouTmp, boneId: 3, roleId: 5, colChan: 2, offset: [0.086, 0.85, 0] },
+        { geo: legTrouTmp, boneId: 4, roleId: 5, colChan: 2, offset: [-0.086, 0.85, 0] },
         { geo: geos.cTaqiyahGeo, boneId: 0, roleId: 6, colChan: 4, offset: [0, 1.59, 0.014] },
         { geo: geos.cShemaghGeo, boneId: 0, roleId: 7, colChan: 4, offset: [0, 1.59, 0.014] },
         { geo: lowGeos.cHijabGeoLow, boneId: 0, roleId: 8, colChan: 4, offset: [0, 1.56, 0.014] },
@@ -2295,8 +2088,7 @@ export class SynchronizedPrayerAnimator {
         { geo: geos.cNiqabGeo, boneId: 0, roleId: 9, colChan: 2, offset: [0, 1.56, 0.014] },
       ])
     );
-    trouserLegLowTmp.dispose();
-    maleFootNubTmp.dispose();
+    legTrouTmp.dispose();
     femaleFootNubTmp.dispose();
 
     const walkShadowGeo = trackLocal(geos.cShadowGeo.clone());
@@ -2305,8 +2097,11 @@ export class SynchronizedPrayerAnimator {
     const walkMatShadow = trackLocal(createGpuWalkMaterial(contactShadowMat, true));
 
     walkUnifiedGeo.setAttribute('aWalkAnim', this._walkAnimAttr);
-    walkUnifiedGeo.setAttribute('aColsA', this._walkColsAAttr);
-    walkUnifiedGeo.setAttribute('aColsB', this._walkColsBAttr);
+    walkUnifiedGeo.setAttribute('aColSkin', this._walkColSkinAttr);
+    walkUnifiedGeo.setAttribute('aColUpper', this._walkColUpperAttr);
+    walkUnifiedGeo.setAttribute('aColLower', this._walkColLowerAttr);
+    walkUnifiedGeo.setAttribute('aColArm', this._walkColArmAttr);
+    walkUnifiedGeo.setAttribute('aColHead', this._walkColHeadAttr);
     walkUnifiedGeo.setAttribute('aMeta', this._walkMetaAttr);
     walkShadowGeo.setAttribute('aWalkAnim', this._walkAnimAttr);
 
@@ -2664,18 +2459,13 @@ export class SynchronizedPrayerAnimator {
 
   _configureWalkerSlotColors(w, s) {
     const layout = this.layout;
-    if (!this._walkColsAData) return;
+    if (!this._walkColSkinData) return;
 
-    writePackedPaletteCols(
-      this._walkColsAData,
-      this._walkColsBData,
-      w,
-      layout.skinHex[s],
-      layout.upperHex[s],
-      layout.lowerHex[s],
-      layout.armHex[s],
-      layout.headgearHex[s]
-    );
+    writeHexRgb(this._walkColSkinData, w, layout.skinHex[s]);
+    writeHexRgb(this._walkColUpperData, w, layout.upperHex[s]);
+    writeHexRgb(this._walkColLowerData, w, layout.lowerHex[s]);
+    writeHexRgb(this._walkColArmData, w, layout.armHex[s]);
+    writeHexRgb(this._walkColHeadData, w, layout.headgearHex[s]);
 
     const isFemale = layout.isFemale[s] === 1;
     const ok = layout.outfitKind[s];
@@ -3260,8 +3050,7 @@ export class SynchronizedPrayerAnimator {
     const departTarget = computeDepartTarget(despawnProgress, hasPostSunnah, isPreview);
 
     let spawnedThisFrame = 0;
-    const maxDepartBurst =
-      despawnProgress > 0.78 || (departTarget >= 0.45 && departTarget <= 0.74) ? 110 : 42;
+    const maxDepartBurst = despawnProgress > 0.78 ? 85 : 42;
 
     while (
       this._departCursor < N &&
@@ -3279,15 +3068,13 @@ export class SynchronizedPrayerAnimator {
         if (this._nearFlags && this._nearFlags[s] === 1) {
           this._needNearRefresh = true;
         }
-        const cIdx = layout.cohort ? layout.cohort[s] : 0;
-        const standFrac = this._cohortStandFrac ? this._cohortStandFrac[cIdx] : 0.0;
         this._acquireWalkerForSlot(
           s,
           2,
           layout.x[s],
           layout.z[s],
           layout.yaw[s],
-          standFrac
+          0.0 // Rise from post-prayer sitting over ~0.85s
         );
         spawnedThisFrame++;
       }
@@ -4185,12 +3972,18 @@ export class SynchronizedPrayerAnimator {
     if (this._wColorsDirty && this._wDirtyMax >= this._wDirtyMin) {
       const lo = this._wDirtyMin;
       const span = this._wDirtyMax - lo + 1;
-      const colAttrs4 = [this._walkColsAAttr, this._walkColsBAttr];
-      for (let c = 0; c < colAttrs4.length; c++) {
-        const attr = colAttrs4[c];
+      const colAttrs3 = [
+        this._walkColSkinAttr,
+        this._walkColUpperAttr,
+        this._walkColLowerAttr,
+        this._walkColArmAttr,
+        this._walkColHeadAttr,
+      ];
+      for (let c = 0; c < colAttrs3.length; c++) {
+        const attr = colAttrs3[c];
         if (typeof attr.clearUpdateRanges === 'function') {
           attr.clearUpdateRanges();
-          attr.addUpdateRange(lo * 4, span * 4);
+          attr.addUpdateRange(lo * 3, span * 3);
         }
         attr.needsUpdate = true;
       }
@@ -4262,20 +4055,13 @@ export class SynchronizedPrayerAnimator {
       this._needNearRefresh = true;
     }
 
-    // Cache cohort arrival sit/stand intent and current standing fraction for incoming/exiting walkers
-    const janazahLifecycle = getJanazahLifecycleTiming(state);
+    // Cache cohort arrival sit/stand intent for incoming walkers
     for (let c = 0; c < WAVE_BUCKET_COUNT; c++) {
       if (state.phase === 'ADHAN_PREPARATION') {
         evaluateCohortLifecyclePose(c, state, _tier1Pose, state.elapsedSec);
         this._cohortSitOnArrive[c] = _tier1Pose.kneelAmt > 0.5 ? 1 : 0;
-        this._cohortStandFrac[c] = clamp01(1.0 - _tier1Pose.kneelAmt);
-      } else if (state.phase === 'DESPAWNING') {
-        evaluateCohortLifecyclePose(c, state, _tier1Pose, state.elapsedSec);
-        this._cohortSitOnArrive[c] = 0;
-        this._cohortStandFrac[c] = clamp01(1.0 - _tier1Pose.kneelAmt);
       } else {
         this._cohortSitOnArrive[c] = 0;
-        this._cohortStandFrac[c] = 0;
       }
     }
 
@@ -4307,10 +4093,9 @@ export class SynchronizedPrayerAnimator {
       state.phase === 'PRAYING' &&
       Boolean(state.audioPoseState?.active) &&
       state.audioPoseState.stepKind === 'iqamah';
-    const inJanazahWindow = janazahLifecycle.inWindow;
     const useCohortBuckets =
       state.phase === 'ADHAN_PREPARATION' ||
-      (state.phase === 'DESPAWNING' && (hasPostSunnah || inJanazahWindow));
+      (state.phase === 'DESPAWNING' && (hasPostSunnah || Boolean(state.janazahActive)));
     this._uniforms.uUseCohort.value = isIqamahAudio ? 2.0 : useCohortBuckets ? 1.0 : 0.0;
 
     // 1. Update Tier 1 Wave-Bucket / Cohort Skeletal Uniforms (skip redundant work on static holds)
@@ -4319,7 +4104,7 @@ export class SynchronizedPrayerAnimator {
     const isStaticHold =
       (state.phase === 'ADHAN_PREPARATION' && (state.isPreAdhan || state.isAdhanActive)) ||
       state.phase === 'POST_PRAYER_PEACE' ||
-      (state.phase === 'DESPAWNING' && !hasPostSunnah && !inJanazahWindow) ||
+      (state.phase === 'DESPAWNING' && !hasPostSunnah && !state.janazahActive) ||
       (state.phase === 'PRAYING' &&
         isAuthenticPrayerStaticHold(
           state.phase,
@@ -4574,7 +4359,7 @@ export class SynchronizedPrayerAnimator {
     } else if (phase === 'POST_PRAYER_PEACE') {
       isStaticHoldPose = true;
       staticSig = `POST_PEACE|${rakahs}`;
-    } else if (phase === 'DESPAWNING' && !hasPostSunnah && !getJanazahLifecycleTiming(state).inWindow) {
+    } else if (phase === 'DESPAWNING' && !hasPostSunnah) {
       isStaticHoldPose = true;
       staticSig = 'DESPAWNING_SIT_STATIC';
     }
@@ -4828,11 +4613,17 @@ export class SynchronizedPrayerAnimator {
     this._wDirtyMax = -1;
     this._walkAnimData = null;
     this._walkAnimAttr = null;
-    this._walkColsAData = null;
-    this._walkColsBData = null;
+    this._walkColSkinData = null;
+    this._walkColUpperData = null;
+    this._walkColLowerData = null;
+    this._walkColArmData = null;
+    this._walkColHeadData = null;
     this._walkMetaData = null;
-    this._walkColsAAttr = null;
-    this._walkColsBAttr = null;
+    this._walkColSkinAttr = null;
+    this._walkColUpperAttr = null;
+    this._walkColLowerAttr = null;
+    this._walkColArmAttr = null;
+    this._walkColHeadAttr = null;
     this._walkMetaAttr = null;
     this._walkMesh = null;
     this._walkShadowMesh = null;

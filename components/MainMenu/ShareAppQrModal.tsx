@@ -342,7 +342,7 @@ export const ShareAppQrModal: React.FC<ShareAppQrModalProps> = ({ isOpen, onClos
             <div class="header-section">
               <div class="bismillah">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
               <div class="hadith">« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ »</div>
-              <div class="app-title">${language === 'en' ? 'Mushaf Ahmed & Laila' : 'مصحف أحمد وليلى'}</div>
+              <div class="app-title">${language === 'en' ? 'Mushaf Ahmed & Laial' : 'Ahmed&Laila'}</div>
               <div class="app-subtitle">${language === 'en' ? 'Holy Quran, Prayer Times, Azan & Prophetic Biography' : 'مواقيت الصلاة والأذان والأدعية والسيرة النبوية وغيرها الكثير'}</div>
             </div>
 
@@ -470,7 +470,7 @@ export const ShareAppQrModal: React.FC<ShareAppQrModalProps> = ({ isOpen, onClos
                           : '0 1px 2px rgba(255, 255, 255, 0.9), 0 2px 4px rgba(180, 83, 9, 0.15)'
                 }}
               >
-                {language === 'en' ? 'Mushaf Ahmed & Laila' : 'مصحف أحمد وليلى'}
+                {language === 'en' ? 'Mushaf Ahmed & Laial' : 'Ahmed&Laila'}
               </h2>
             </div>
 

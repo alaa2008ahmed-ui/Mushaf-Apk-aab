@@ -719,7 +719,6 @@ const HomeScreen = ({ setScreen, onOpenHaram3D, onOpenNabawi3D, onOpenUmrahTour3
             </button>
 
             <div
-                id="hajj-umrah-3d-models-card"
                 className={`app-page-card border-0 relative col-span-2 rounded-3xl p-3.5 ${s3d.surfaceCardClass}`}
             >
                 <div className="grid grid-cols-2 gap-3">
@@ -1671,10 +1670,6 @@ const HajjUmrah: FC<{ onBack: () => void, onNavigate: (page: string) => void, na
 
     useEffect(() => {
         const interceptor = () => {
-            if (showGuide) {
-                setShowGuide(false);
-                return true;
-            }
             if (zoomedCard) {
                 closeZoomModal();
                 return true;
@@ -1698,7 +1693,7 @@ const HajjUmrah: FC<{ onBack: () => void, onNavigate: (page: string) => void, na
 
         const unregister = registerBackInterceptor(interceptor);
         return unregister;
-    }, [screen, zoomedCard, showGuide, directFromTawafCard, haram3DReturnTo, close3DViewer]);
+    }, [screen, zoomedCard, directFromTawafCard, haram3DReturnTo, close3DViewer]);
 
     const handleBack = () => {
         if (zoomedCard) {

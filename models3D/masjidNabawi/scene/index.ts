@@ -16,7 +16,6 @@ import {
   BAQI_BOUNDS,
   BuildMasjidNabawiSceneOptions,
   createNabawiSceneContext,
-  MadinahLivePrayerSnapshot,
   NabawiSceneHandles,
 } from './typesAndContext';
 import { buildMosqueShellAndGates } from './mosqueShellAndGatesBuilder';
@@ -485,11 +484,8 @@ export function buildMasjidNabawiScene(
       ctx.crowdSystem?.setPrayerSyncMode?.(mode);
     },
     madinahLivePrayer: {
-      getSnapshot: () => madinahLivePrayerMgr.getSnapshot() as unknown as MadinahLivePrayerSnapshot,
-      subscribe: (listener) =>
-        madinahLivePrayerMgr.subscribe(
-          listener as unknown as (snap: ReturnType<typeof madinahLivePrayerMgr.getSnapshot>) => void
-        ),
+      getSnapshot: () => madinahLivePrayerMgr.getSnapshot(),
+      subscribe: (listener) => madinahLivePrayerMgr.subscribe(listener),
       setAutoLiveEnabled: (enabled) => madinahLivePrayerMgr.setAutoLiveEnabled(enabled),
       startPreviewPrayer: (prayerId, opts) => madinahLivePrayerMgr.startPreviewPrayer(prayerId, opts),
       jumpPreviewToStage: (stage) => madinahLivePrayerMgr.jumpPreviewToStage(stage),
@@ -498,7 +494,7 @@ export function buildMasjidNabawiScene(
       stopPreviewMode: () => madinahLivePrayerMgr.stopPreviewMode(),
       toggleAudioMute: () => madinahLivePrayerMgr.toggleAudioMute(),
       setAudioMuted: (muted) => madinahLivePrayerMgr.setAudioMuted(muted),
-      unlockAudio: (forceUnmute?: boolean) => madinahLivePrayerMgr.unlockAudio(forceUnmute),
+      unlockAudio: () => madinahLivePrayerMgr.unlockAudio(),
     },
     setManualWalkPlayer: (
       active: boolean,

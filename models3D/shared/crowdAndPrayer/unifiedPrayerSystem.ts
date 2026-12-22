@@ -1074,7 +1074,7 @@ export function computeUnifiedCrowdPrayerFrame(
     const hipZ = lerp(-0.08 * liftT, -0.21, suj);
     out.hipY = hipY;
     out.hipZ = hipZ;
-    out.lowerScaleY = 1 + liftT * 0.35;
+    out.lowerScaleY = 1 + liftT * 0.35 + suj * 0.06;
 
     const bend = lerp(0.06 + liftT * 0.32 + breathe, 1.84 + breathe * 0.15, suj);
     const sinB = Math.sin(bend);

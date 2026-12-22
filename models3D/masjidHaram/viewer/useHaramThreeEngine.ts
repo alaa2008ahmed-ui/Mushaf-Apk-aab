@@ -789,17 +789,7 @@ export const useHaramThreeEngine = ({
       ro?.observe(container);
       window.addEventListener('resize', onResize);
 
-      const clockStartMs = performance.now();
-      let clockPrevMs = clockStartMs;
-      const clock = {
-        getDelta: () => {
-          const now = performance.now();
-          const dt = (now - clockPrevMs) * 0.001;
-          clockPrevMs = now;
-          return dt;
-        },
-        getElapsedTime: () => (performance.now() - clockStartMs) * 0.001,
-      };
+      const clock = new THREE.Clock();
       let frameId = 0;
       let disposed = false;
       let markedReady = false;

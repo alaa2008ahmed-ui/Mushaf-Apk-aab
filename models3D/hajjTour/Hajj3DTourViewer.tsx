@@ -1195,17 +1195,7 @@ export const Hajj3DTourViewer: React.FC<Hajj3DTourViewerProps> = ({ s3d, onClose
     window.addEventListener('resize', onResize);
 
     // Animation loop matching Umrah Tour smoothness (clamped delta + velocity feed-forward + thermal pacing)
-    const clockStartMs = performance.now();
-    let clockPrevMs = clockStartMs;
-    const clock = {
-      getDelta: () => {
-        const now = performance.now();
-        const dt = (now - clockPrevMs) * 0.001;
-        clockPrevMs = now;
-        return dt;
-      },
-      getElapsedTime: () => (performance.now() - clockStartMs) * 0.001,
-    };
+    const clock = new THREE.Clock();
     const lockedHeroPivot = new THREE.Vector3();
     let hasLockedHeroPivot = false;
     let rafId = 0;
