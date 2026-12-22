@@ -2,19 +2,19 @@
  * Helper to determine and persist the splash image based on the chosen theme.
  *
  * 5 Themes & Splash Images:
- * 1. الوضع الذهبي (Gold Mode - Default on first launch): /splash.jpg
- * 2. الوضع الليلي (Night Mode): /assets/splash/splash_night.jpg (Image 01)
- * 3. الوضع السماوي (Sky Mode): /assets/splash/splash_sky.jpg (Image 02)
- * 4. الوضع الزمردي (Emerald Mode): /assets/splash/splash_emerald.jpg (Image 03)
- * 5. الوضع العنابي (Burgundy Mode): /assets/splash/splash_burgundy.jpg (Image 04)
+ * 1. الوضع الذهبي (Gold Mode - Default on first launch): /splash.webp
+ * 2. الوضع الليلي (Night Mode): /assets/splash/splash_night.webp (Image 01)
+ * 3. الوضع السماوي (Sky Mode): /assets/splash/splash_sky.webp (Image 02)
+ * 4. الوضع الزمردي (Emerald Mode): /assets/splash/splash_emerald.webp (Image 03)
+ * 5. الوضع العنابي (Burgundy Mode): /assets/splash/splash_burgundy.webp (Image 04)
  */
 
 export const THEME_SPLASH_IMAGES = {
-  gold: '/splash.jpg',
-  night: '/assets/splash/splash_night.jpg',
-  sky: '/assets/splash/splash_sky.jpg',
-  emerald: '/assets/splash/splash_emerald.jpg',
-  burgundy: '/assets/splash/splash_burgundy.jpg',
+  gold: '/splash.webp',
+  night: '/assets/splash/splash_night.webp',
+  sky: '/assets/splash/splash_sky.webp',
+  emerald: '/assets/splash/splash_emerald.webp',
+  burgundy: '/assets/splash/splash_burgundy.webp',
 } as const;
 
 export type ThemeSplashKey = keyof typeof THEME_SPLASH_IMAGES;
@@ -25,7 +25,7 @@ export type ThemeSplashKey = keyof typeof THEME_SPLASH_IMAGES;
  * - variant: 'sky' -> Sky splash (02)
  * - variant: 'emerald' -> Emerald splash (03)
  * - variant: 'burgundy' -> Burgundy splash (04)
- * - default/gold -> Gold splash (/splash.jpg)
+ * - default/gold -> Gold splash (/splash.webp)
  */
 export function getSplashImageForTheme(
   isNight: boolean,

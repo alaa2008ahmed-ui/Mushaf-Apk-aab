@@ -434,36 +434,22 @@ export const HARAM_LANDMARKS: HaramLandmarkInfo[] = [
       'Al-Safwah Towers complex on the southeastern Ajyad side immediately east of the Clock Tower, composed of five interconnected hotel towers across a plaza-front row and an internally linked rear row sharing a unified stone-beige limestone and dark smoked-glass architectural identity.',
     infoSectionsAr: [
       {
-        title: 'الصف الأمامي (المباشر لساحة الحرم)',
-        items: [
-          'فندق الصفوة البرج الأول — الصف الأمامي المباشر لساحة الحرم أمام بوابة الملك عبدالعزيز (واجهة بيج حجري وزجاج داكن).',
-          'فندق الصفوة رويال أوركيد — الصف الأمامي المتصل بالساحة بجانب بوابة الملك عبدالعزيز (واجهة بيج حجري وزجاج داكن).',
-          'فندق صفوة الغفران — الصف الأمامي المطل على ساحة الحرم مباشرة من جهة أجياد (واجهة بيج حجري وزجاج داكن).',
-        ],
+        label: 'الصف الأمامي (المباشر لساحة الحرم)',
+        text: 'فندق الصفوة البرج الأول، فندق الصفوة رويال أوركيد، وفندق صفوة الغفران — الصف الأمامي المباشر لساحة الحرم أمام بوابة الملك عبدالعزيز ومن جهة أجياد بواجهة بيج حجري وزجاج داكن.',
       },
       {
-        title: 'الصف الخلفي (جهة أجياد — متصل داخلياً)',
-        items: [
-          'فندق رويال دار الإيمان — الصف الخلفي جهة أجياد خلف الأبراج الأمامية ومتصل بها داخلياً (واجهة بيج حجري وزجاج داكن).',
-          'فندق الصفوة البرج الثالث — الصف الخلفي جهة أجياد وجبل الكعبة خلف الأبراج المواجهة (واجهة بيج حجري وزجاج داكن).',
-        ],
+        label: 'الصف الخلفي (جهة أجياد — متصل داخلياً)',
+        text: 'فندق رويال دار الإيمان وفندق الصفوة البرج الثالث — الصف الخلفي جهة أجياد وجبل الكعبة خلف الأبراج الأمامية ومتصل بها داخلياً بواجهة بيج حجري وزجاج داكن.',
       },
     ],
     infoSectionsEn: [
       {
-        title: 'Front Row (Directly Facing the Haram Plaza)',
-        items: [
-          'Al-Safwah Tower 1 — Front row directly facing the plaza opposite King Abdulaziz Gate (unified stone-beige & dark glass facade).',
-          'Al-Safwah Royale Orchid — Front row connected directly to the plaza beside King Abdulaziz Gate (unified stone-beige & dark glass facade).',
-          'Al-Safwah Al-Ghufran — Front row overlooking the Haram plaza from the Ajyad side (unified stone-beige & dark glass facade).',
-        ],
+        label: 'Front Row (Facing Haram Plaza)',
+        text: 'Al-Safwah Tower 1, Al-Safwah Royale Orchid, and Al-Safwah Al-Ghufran — directly facing the plaza opposite King Abdulaziz Gate and the Ajyad side with unified stone-beige & dark glass facades.',
       },
       {
-        title: 'Rear Row (Ajyad Side — Internally Connected)',
-        items: [
-          'Royal Dar Al Eiman — Rear row on the Ajyad side behind the front towers and internally connected to them (unified stone-beige & dark glass facade).',
-          'Al-Safwah Tower 3 — Rear row on the Ajyad side behind the front-facing towers (unified stone-beige & dark glass facade).',
-        ],
+        label: 'Rear Row (Ajyad Side — Linked)',
+        text: 'Royal Dar Al Eiman and Al-Safwah Tower 3 — on the Ajyad side behind and internally connected to the front towers with the same stone-beige & dark glass architecture.',
       },
     ],
   },
@@ -482,34 +468,22 @@ export const HARAM_LANDMARKS: HaramLandmarkInfo[] = [
       'Makkah Hotel & Towers facing King Fahd Gate (79) on the southwestern side comprises 6 interconnected towers arranged around a grand open courtyard above a commercial podium and large prayer hall (26–31 floors), featuring Hijazi-Islamic arched galleries, sandy-beige and cream marble cladding, reflective dark brown/bronze glass, projecting golden-bronze Rawashin bays, and ornamental crowns.',
     infoSectionsAr: [
       {
-        title: 'التكوين المعماري (6 أبراج متصلة)',
-        items: [
-          '6 أبراج متصلة على قاعدة تجارية مشتركة ومصلى كبير تتوسطها ساحة متدرجة بسلالم متحركة نحو الحرم.',
-          'ترتفع الأبراج من 26 إلى 31 طابقاً بتصميم إسلامي وحجازي ذي أقواس طولية وبروزات رواشين وتيجان زخرفية في القمم.',
-        ],
+        label: 'التكوين المعماري (6 أبراج متصلة)',
+        text: '6 أبراج متصلة بارتفاع 26 إلى 31 طابقاً على قاعدة تجارية ومصلى كبير تتوسطها ساحة متدرجة بسلالم متحركة نحو الحرم، بتصميم إسلامي حجازي ذي أقواس طولية وبروزات رواشين وتيجان زخرفية.',
       },
       {
-        title: 'الألوان والخامات',
-        items: [
-          'تغلب ألوان البيج الرملي الفاتح والكريمي على واجهات الرخام والحجر المنسجمة مع عمارة الحرم، مع لمسات الذهبي الهادئ.',
-          'تتخلل الواجهات نوافذ زجاجية عاكسة باللون البني الداكن والبرونزي.',
-        ],
+        label: 'الألوان والخامات',
+        text: 'تغلب ألوان البيج الرملي الفاتح والكريمي على واجهات الرخام والحجر مع لمسات الذهبي الهادئ ونوافذ زجاجية عاكسة باللون البني الداكن والبرونزي.',
       },
     ],
     infoSectionsEn: [
       {
-        title: 'Architectural Composition (6 Connected Towers)',
-        items: [
-          'Six interconnected towers rising above a vast shared shopping podium, prayer hall, and central stepped escalator atrium.',
-          'Spans 26 to 31 floors with Hijazi-Islamic pointed arches, projecting Rawashin bays, and decorative rooftop crowns.',
-        ],
+        label: 'Architectural Composition (6 Towers)',
+        text: 'Six interconnected towers spanning 26–31 floors above a vast shared shopping podium, prayer hall, and central stepped escalator atrium with Hijazi-Islamic pointed arches, projecting Rawashin bays, and rooftop crowns.',
       },
       {
-        title: 'Palette & Finishes',
-        items: [
-          'Light sandy-beige and cream marble stone facades paired with muted quiet-gold accents harmonizing with the Haram.',
-          'Reflective dark brown and bronze curtain glazing throughout the towers and arched Musalla galleries.',
-        ],
+        label: 'Palette & Finishes',
+        text: 'Light sandy-beige and cream marble facades paired with quiet-gold accents and reflective dark brown/bronze curtain glazing.',
       },
     ],
   },
@@ -556,36 +530,22 @@ export const HARAM_LANDMARKS: HaramLandmarkInfo[] = [
       'Anjum Hotel Makkah perched on Jabal Al-Kaaba northwest of the Sanctuary, comprising 3 interconnected stepped tower volumes on a shared 32-level podium blending Makkan-Andalusian heritage with modern engineering: creamy beige limestone cladding, projecting vertical pilasters, dark-bronze ribs and MEP belt, reflective blue-teal glazing, an open-sky Andalusian upper arch bridge, shaded arrival piazza canopies, and an air-conditioned pedestrian tunnel directly toward the King Abdullah Expansion.',
     infoSectionsAr: [
       {
-        title: 'التكوين والهيئة المعمارية (32 مستوى)',
-        items: [
-          '3 مبانٍ متدرجة متصلة على قاعدة (بوديوم) مشتركة تضم 26 طابقاً فندقيًا (>1,700 غرفة و26 مصعداً) وطابق خدمات ميكانيكية (MEP) والأرضي والميزانين والأول و3 طوابق سفلية.',
-          'أعمدة وبروزات رأسية تقسم الواجهة طوليًا، تتوجها أقواس أندلسية علوية وقوس سماوي مفتوح وتاج متدرج.',
-          'قاعدة سفلية بأقواس واسعة وساحة خارجية (بيازا) مظللة ونفق مشاة مكيف يتجه مباشرة إلى توسعة الملك عبدالله.',
-        ],
+        label: 'التكوين والهيئة المعمارية (32 مستوى)',
+        text: '3 مبانٍ متدرجة متصلة على قاعدة مشتركة تضم 26 طابقاً فندقيًا (>1,700 غرفة و26 مصعداً) وطابق خدمات (MEP) والأرضي والميزانين والأول و3 طوابق سفلية، مع أقواس أندلسية علوية وقوس سماوي مفتوح ونفق مشاة مكيف نحو توسعة الملك عبدالله.',
       },
       {
-        title: 'الألوان والخامات الخارجية',
-        items: [
-          'اللون الرئيسي: بيج فاتح / رملي كريمي يغلب على الكسوة الحجرية والأعمدة والأقواس العلوية.',
-          'التفاصيل والزجاج: إطارات وخطوط أفقية ورأسية باللون البني الداكن / البرونزي مع نوافذ زجاجية عاكسة باللون الأزرق الداكن والأخضر المزرق.',
-        ],
+        label: 'الألوان والخامات الخارجية',
+        text: 'بيج فاتح ورَملي كريمي يغلب على الكسوة الحجرية والأعمدة والأقواس العلوية، مع إطارات برونزية داكنة ونوافذ زجاجية عاكسة باللون الأزرق الداكن والأخضر المزرق.',
       },
     ],
     infoSectionsEn: [
       {
-        title: 'Massing & Architectural Profile (32 Levels)',
-        items: [
-          'Three interconnected stepped volumes on a shared podium spanning 26 hotel floors (>1,700 rooms, 26 elevators), MEP floor, ground, mezzanine, first floor, and 3 basement levels.',
-          'Projecting vertical stone pilasters, Andalusian crown arches, an open-sky central arch bridge, and stepped upper parapets.',
-          'Wide lower arcade, shaded arrival piazza canopies, and an air-conditioned pedestrian tunnel directly serving the King Abdullah Expansion.',
-        ],
+        label: 'Massing & Architectural Profile',
+        text: 'Three interconnected stepped volumes on a shared 32-level podium (>1,700 rooms, 26 elevators), projecting vertical pilasters, Andalusian crown arches, an open-sky arch bridge, shaded arrival piazza, and an air-conditioned pedestrian tunnel toward the King Abdullah Expansion.',
       },
       {
-        title: 'Exterior Palette & Finishes',
-        items: [
-          'Primary Finish: Light sandy / creamy beige stone and aluminum cladding across walls, piers, and upper arches.',
-          'Secondary Trim & Glazing: Deep bronze/brown horizontal & vertical reveal frames paired with reflective dark blue-teal windows.',
-        ],
+        label: 'Exterior Palette & Finishes',
+        text: 'Light sandy/creamy beige stone cladding paired with deep bronze reveal frames and reflective dark blue-teal glazing.',
       },
     ],
   },

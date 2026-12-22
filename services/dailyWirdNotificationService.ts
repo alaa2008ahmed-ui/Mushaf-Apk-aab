@@ -1,22 +1,14 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { playNotificationSound, getActiveNotificationSoundFileName, getActiveNotificationSoundPath } from '../utils/prayerAndWorship/prayerTimesUtils';
-import { updateNativeAlertsGroupSummary } from '../utils/notifications/silentMode';
+import { AutoSilentMode, updateNativeAlertsGroupSummary } from '../utils/notifications/silentMode';
 import { ensureNotificationPermission } from '../utils/notifications/permissionHelper';
 import { getEffectiveNotificationLanguage } from '../utils/notifications/appNotificationSettings';
 import { triggerAlertVibration } from '../utils/app/vibrationHelper';
 
 // Android status bar notification icon: Holy Quran on Rehal (Stand)
 export const WIRD_NOTIFICATION_ICON = 'ic_stat_name';
-
-// Plugin interface for native bridge
-interface AutoSilentPluginInterface {
-  syncDailyWird: () => Promise<void>;
-  checkDndPermission?: () => Promise<{ granted: boolean }>;
-  requestDndPermission?: () => Promise<void>;
-}
-const AutoSilentMode = registerPlugin<AutoSilentPluginInterface>('AutoSilentMode');
 
 export interface WirdProfile {
   id: string;

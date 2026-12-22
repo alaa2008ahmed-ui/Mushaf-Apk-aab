@@ -29,6 +29,8 @@ export interface QuranPageSharePalette {
   isDark: boolean;
 }
 
+export type QuranPageDesignPalette = QuranPageSharePalette;
+
 export const QURAN_PAGE_SHARE_CARD_DESIGNS: QuranPageShareDesignMeta[] = [
   {
     id: 'quran_page_night',

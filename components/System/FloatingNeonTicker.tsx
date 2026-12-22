@@ -123,7 +123,10 @@ function syncTranslateArabicToEnglish(arMessage: string, customEn?: string): str
     return 'Please remember us in your sincere prayers and supplications.';
   }
 
-  // App Updates
+  // App Updates & Designer Announcements
+  if (normalized.includes('معكم') && normalized.includes('مصمم التطبيق') && normalized.includes('التحديث الجديد')) {
+    return 'From Alaah Ahmed, developer of the app: We hope you enjoy the new update.';
+  }
   if (normalized.includes('تحديث') || normalized.includes('جديد') || normalized.includes('اصدار')) {
     return 'New update & features available in the Holy Quran application.';
   }
@@ -134,6 +137,9 @@ function syncTranslateArabicToEnglish(arMessage: string, customEn?: string): str
     [/وانتم بخير/gi, 'wishing you peace & goodness'],
     [/اذا اعجبك/gi, 'If you like'],
     [/اذا اعجبكم/gi, 'If you like'],
+    [/ارجوا ان ينال اعجابكم|ارجو ان ينال اعجابكم|ينال اعجابكم/gi, 'we hope you enjoy'],
+    [/التحديث الجديد/gi, 'the new update'],
+    [/مصمم التطبيق/gi, 'developer of the app'],
     [/التطبيق/gi, 'the app'],
     [/المصحف/gi, 'the Quran'],
     [/شاركه/gi, 'share it'],
@@ -168,54 +174,6 @@ function syncTranslateArabicToEnglish(arMessage: string, customEn?: string): str
 
   // Ultimate fallback if offline/unmatched: return clear English announcement header so no raw Arabic is shown in English mode
   return `Announcement: ${cleanText}`;
-}
-
-// Live Online Translation Function with fallback
-async function fetchOnlineTranslation(arText: string): Promise<string> {
-  if (!arText || !arText.trim()) return '';
-
-  const cleanText = arText.replace(/[\u064B-\u065F\u0670]/g, '').trim();
-
-  // 1. Try Google Translate free endpoint
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=${encodeURIComponent(cleanText)}`;
-    const res = await fetch(url);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && Array.isArray(data[0])) {
-        const translatedSegments = data[0].map((seg: any) => seg[0]).filter(Boolean).join(' ');
-        if (translatedSegments && translatedSegments.trim()) {
-          const result = translatedSegments.trim();
-          // Ensure it's in English
-          if (!/[\u0600-\u06FF]/.test(result) || (result.match(/[a-zA-Z]/g) || []).length > 3) {
-            return result;
-          }
-        }
-      }
-    }
-  } catch (e) {
-    // network error fallback
-  }
-
-  // 2. Try MyMemory Translation API
-  try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=ar|en`;
-    const res = await fetch(url);
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.responseData?.translatedText) {
-        const result = data.responseData.translatedText.trim();
-        if (result && (!/[\u0600-\u06FF]/.test(result) || (result.match(/[a-zA-Z]/g) || []).length > 3)) {
-          return result;
-        }
-      }
-    }
-  } catch (e) {
-    // network error fallback
-  }
-
-  // 3. Fallback to synchronous dictionary translation
-  return syncTranslateArabicToEnglish(arText);
 }
 
 const FloatingNeonTicker: React.FC<FloatingNeonTickerProps> = ({ layoutMode, isGolden }) => {
@@ -267,8 +225,8 @@ const FloatingNeonTicker: React.FC<FloatingNeonTickerProps> = ({ layoutMode, isG
             messageAr = cleanCSVCell(dataCells[0].substring(firstComma + 1));
           }
 
-          // Initial quick translation from dictionary
-          let translatedEn = syncTranslateArabicToEnglish(messageAr, messageEn);
+          // Translate Arabic ticker text cleanly without CORS-blocked browser API calls
+          const translatedEn = syncTranslateArabicToEnglish(messageAr, messageEn);
 
           if (status === 'OFF') {
             setTickerData(null);
@@ -276,20 +234,11 @@ const FloatingNeonTicker: React.FC<FloatingNeonTickerProps> = ({ layoutMode, isG
             setTickerData(prev => {
               if (
                 prev?.messageAr === messageAr &&
-                prev?.messageEn &&
+                prev?.messageEn === translatedEn &&
                 prev?.status === status
               ) return prev;
               return { status, messageAr, messageEn: translatedEn };
             });
-
-            // Perform live online translation in background if no customEn was supplied
-            if (messageAr && (!messageEn || messageEn.trim().toLowerCase() === messageAr.trim().toLowerCase())) {
-              fetchOnlineTranslation(messageAr).then(onlineTranslated => {
-                if (isMounted && onlineTranslated && onlineTranslated !== translatedEn) {
-                  setTickerData(prev => prev ? { ...prev, messageEn: onlineTranslated } : null);
-                }
-              });
-            }
           }
         }
       } catch (error) {

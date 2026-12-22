@@ -265,9 +265,6 @@ export function getVectorDesignSafeInsets(designId: ShareDesignId): VectorDesign
     case 'emerald_velvet_night':
     case 'damascene_abjad':
       return { top: 138, bottom: 112, side: 110 };
-    case 'quran_page_green':
-    case 'quran_page_blue':
-    case 'quran_page_red':
     case 'quran_page_night':
       return { top: 96, bottom: 96, side: 96 };
     default:

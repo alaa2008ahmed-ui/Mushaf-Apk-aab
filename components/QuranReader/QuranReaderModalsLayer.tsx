@@ -86,14 +86,14 @@ interface QuranReaderModalsLayerProps {
     openModal: (modalName: string, params?: any) => void;
     modalParams: any;
     quranData: any;
-    jumpToAyah: (s: number, a: number, isExplicitSelection?: boolean, retries?: number) => void;
+    jumpToAyah: (s: number, a: number, instant?: boolean, isPageJump?: boolean, isExplicitSelection?: boolean) => void;
     currentAyah: { s: number; a: number };
     setCurrentAyah: Dispatch<SetStateAction<{ s: number; a: number }>>;
     currentAyahRef: MutableRefObject<{ s: number; a: number }>;
     setIsSurahJuzGuideOpen: Dispatch<SetStateAction<boolean>>;
     isSurahJuzGuideOpen: boolean;
     bookmarks: any[];
-    deleteBookmark: (s: number, a: number) => void;
+    deleteBookmark: (id: number) => void;
     showWirdCompleteModal: boolean;
     setShowWirdCompleteModal: Dispatch<SetStateAction<boolean>>;
     handleMarkWirdCompleted: (action: 'continue' | 'daily-wird' | 'home') => void;

@@ -119,6 +119,43 @@ export const HAJJ_UMRAH_PAGE_STEPS: SpotlightStep[] = [
     iconName: 'block',
     accentColor: '#10b981',
     gradient: 'from-emerald-500 to-teal-600'
+  },
+  {
+    id: 'hajj_umrah_3d_models_guide',
+    targetSelector: '#hajj-umrah-3d-models-card',
+    titleAr: 'المجسمات التفاعلية الأربعة ثلاثية الأبعاد',
+    titleEn: 'The Four Interactive 3D Models',
+    descAr: `بطاقة تجمع أربعة مجسمات تفاعلية ثلاثية الأبعاد (تعمل بدون إنترنت) للتعلّم البصري والتجول الواقعي:
+
+١. مجسم الحرم المكي:
+يُظهر المسجد الحرام بتفاصيله من الخارج والداخل؛ الكعبة المشرفة وإمكانية الدخول لداخلها، الحجر الأسود، مقام إبراهيم، حِجر إسماعيل، بئر زمزم، المطاف، والمسعى، مع استعراض جميع الأبواب ومسارات الوصول إليها، والتحكم بالإضاءة (نهار/غروب/ليل) وجودة العرض والمشي الحر، وتفعيل صلاة الجماعة الكبرى بتوقيت مكة المباشر.
+
+٢. مجسم المسجد النبوي:
+يستعرض المسجد النبوي الشريف ومعالمه: الروضة الشريفة، الحجرة النبوية، القبة الخضراء، المنبر والمحراب، الساحات والمظلات العملاقة القابلة للفتح والإغلاق، البقيع، واستعراض الأبواب ومسارات الوصول إليها، مع التحكم بالإضاءة والمشي الحر وتفعيل صلاة الجماعة الكبرى بتوقيت المدينة المباشر.
+
+٣. جولة مجسمة للعمرة:
+محاكاة تفاعلية خطوة بخطوة لمناسك العمرة من النية ودخول صحن الطواف حتى الحجر الأسود، ثم الطواف ٧ أشواط، وصلاة ركعتين عند مقام إبراهيم والشرب من زمزم، ثم السعي ٧ أشواط بين الصفا والمروة، وانتهاءً بالتحلل بالحلق أو التقصير، مع عرض الأدعية والتحكم بالتشغيل والسرعة والكاميرا.
+
+٤. جولة مجسمة للحج:
+جولة تفاعلية شاملة لمناسك الحج بأنواعه الثلاثة (التمتع، القِران، الإفراد) عبر المشاعر المقدسة: المسجد الحرام، مِشعر منى (يوم التروية وأيام التشريق والتحلل الأصغر)، عرفة (الوقوف والدعاء)، مزدلفة (المبيت وجمع الحصى)، ومنشأة الجمرات (رمي الصغرى والوسطى والعقبة)، مع الأدعية والأحكام الفقهية لكل محطة.`,
+    descEn: `This card brings together four interactive offline 3D models for realistic visual exploration and ritual learning:
+
+1. Masjid al-Haram 3D Model:
+Explore the Grand Mosque inside and out—including the Kaaba (with interior view), Black Stone, Maqam Ibrahim, Hijr Ismail, Zamzam, Mataf, and Mas'a—browse all gates with guided paths, switch lighting (day/sunset/night), graphics quality & free-walk mode, and toggle live Makkah congregational prayer.
+
+2. Masjid an-Nabawi 3D Model:
+Explore the Prophet's Mosque and its landmarks—Rawdah, Sacred Chamber, Green Dome, Minbar, Mihrab, courtyard retractable giant umbrellas, and Al-Baqi—browse all gates with guided routes, adjust lighting & free-walk navigation, and toggle live Madinah congregational prayer.
+
+3. 3D Umrah Tour:
+Interactive step-by-step Umrah simulation: intention and entering the Mataf to the Black Stone, 7 circuits of Tawaf, two Rak'ahs behind Maqam Ibrahim and Zamzam, 7 laps of Sa'i between Safa and Marwah, and Tahallul, complete with supplications, playback speed, and camera controls.
+
+4. 3D Hajj Tour:
+Comprehensive interactive simulation covering Tamattu', Qiran, and Ifrad across the sacred sites: Masjid al-Haram, Mina (Tarwiyah, Tashreeq & Tahallul), Arafat (Standing & Dua), Muzdalifah (stay & pebble collection), and Jamarat Bridge (stoning Sughra, Wusta & Aqabah) with rituals and supplications at each station.`,
+    badgeAr: 'المجسمات الأربعة',
+    badgeEn: 'Four 3D Models',
+    iconName: 'widgets',
+    accentColor: '#d97706',
+    gradient: 'from-amber-500 to-orange-600'
   }
 ];
 

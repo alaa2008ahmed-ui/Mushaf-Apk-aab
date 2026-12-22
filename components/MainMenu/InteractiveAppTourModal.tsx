@@ -453,8 +453,11 @@ export const InteractiveAppTourModal: React.FC<InteractiveAppTourModalProps> = (
 
         const dispatchHorizontalTurn = () => {
           try {
+            const KeyboardEventCtor =
+              (viewWin as unknown as { KeyboardEvent?: typeof KeyboardEvent }).KeyboardEvent ||
+              KeyboardEvent;
             viewWin.dispatchEvent(
-              new viewWin.KeyboardEvent('keydown', {
+              new KeyboardEventCtor('keydown', {
                 key: 'ArrowLeft',
                 bubbles: true,
                 cancelable: true,

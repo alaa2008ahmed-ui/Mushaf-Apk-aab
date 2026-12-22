@@ -7,7 +7,7 @@ export interface QuranGuideStep {
   descEn: string;
   badgeAr?: string;
   badgeEn?: string;
-  iconType?: 'menu' | 'book' | 'page' | 'audio' | 'text' | 'ayah' | 'zoom' | 'share' | 'bookmark' | 'scroll' | 'home' | 'theme' | 'settings' | 'download' | 'sajdah' | 'search' | 'info' | 'star' | 'bell';
+  iconType?: 'menu' | 'book' | 'page' | 'audio' | 'text' | 'ayah' | 'zoom' | 'share' | 'bookmark' | 'scroll' | 'home' | 'theme' | 'settings' | 'download' | 'sajdah' | 'search' | 'info' | 'star' | 'bell' | 'sparkles';
   accentColor: string;
   hideSpotlight?: boolean;
 }

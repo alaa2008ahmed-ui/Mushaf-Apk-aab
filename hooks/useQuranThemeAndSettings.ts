@@ -13,6 +13,7 @@ import {
     getEffectiveWordHighlightColor,
     resolveNonConflictingWordHighlightColor,
     isDarkQuranTheme,
+    normalizeQuranFontId,
 } from '../components/QuranReader/constants';
 import { syncSystemStatusBar } from '../utils/styles/statusBar';
 import {
@@ -64,6 +65,52 @@ const migrateOldDefaultQuranFontSize = () => {
             }
         }
         localStorage.setItem(DEFAULT_FONT_145_MIGRATION_KEY, 'true');
+    } catch {}
+};
+
+const DEFAULT_FONT_KITAB_MIGRATION_KEY = 'quran_default_font_kitab_migrated_v1';
+
+const isVerticalOrHorizontalMushafSettingsKey = (key: string): boolean => {
+    if (key === 'quran_settings_v' || key === 'quran_settings_h') return true;
+    const lower = key.toLowerCase();
+    if (
+        lower.includes('madinah') ||
+        lower.includes('translation') ||
+        lower.includes('tafseer') ||
+        lower.includes('meanings') ||
+        lower.includes('bilingual') ||
+        lower.includes('wird') ||
+        lower.includes('memorization')
+    ) {
+        return false;
+    }
+    const isMushafVH = /_mushaf_(settings_)?[vh]$/.test(lower) || /_mushaf_[vh]$/.test(lower);
+    if (!isMushafVH) return false;
+    return (
+        key.startsWith('quran_settings') ||
+        key.startsWith('quran_layout_') ||
+        key.startsWith('quran_theme_profile_v1_')
+    );
+};
+
+const migrateOldDefaultQuranFontFamilyToKitab = () => {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        if (localStorage.getItem(DEFAULT_FONT_KITAB_MIGRATION_KEY) === 'true') return;
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!key || !isVerticalOrHorizontalMushafSettingsKey(key)) continue;
+            const raw = localStorage.getItem(key);
+            if (!raw) continue;
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object' && (!parsed.fontFamily || parsed.fontFamily === 'var(--font-amiri)')) {
+                    parsed.fontFamily = 'var(--font-kitab)';
+                    localStorage.setItem(key, JSON.stringify(parsed));
+                }
+            } catch {}
+        }
+        localStorage.setItem(DEFAULT_FONT_KITAB_MIGRATION_KEY, 'true');
     } catch {}
 };
 
@@ -182,6 +229,7 @@ export const useQuranThemeAndSettings = ({
 }: UseQuranThemeAndSettingsParams) => {
     const [settings, setSettings] = useState(() => {
         migrateOldDefaultQuranFontSize();
+        migrateOldDefaultQuranFontFamilyToKitab();
         const mode = getScopedSuffix(readingMode, initialLandscape);
         sanitizeRemovedThemeInStorage(mode);
         const layout = getCurrentLayoutContext(navParams);
@@ -212,7 +260,7 @@ export const useQuranThemeAndSettings = ({
                 ...base,
                 fontSize: effectiveFontSize,
                 reader: validatedReader,
-                fontFamily: base.fontFamily || defaultTheme.font,
+                fontFamily: normalizeQuranFontId(base.fontFamily || defaultTheme.font, effectiveScopeMode),
                 textColor: base.textColor || defaultTheme.text,
                 bgColor: base.bgColor || defaultBg,
                 theme: base.theme || defaultTheme.id

@@ -190,11 +190,11 @@ export const IsolatedHomePrayerCountdown: React.FC<IsolatedHomePrayerCountdownPr
   }
 
   const dailyPrayers = [
-    { key: 'Fajr', label: isEn ? 'Fajr' : 'الفجر', iconSrc: '/assets/3d_icons/icon_prayer_fajr.png', date: fajrToday },
-    { key: 'Dhuhr', label: isEn ? 'Dhuhr' : 'الظهر', iconSrc: '/assets/3d_icons/icon_prayer_dhuhr.png', date: dhuhrToday },
-    { key: 'Asr', label: isEn ? 'Asr' : 'العصر', iconSrc: '/assets/3d_icons/icon_prayer_asr.png', date: asrToday },
-    { key: 'Maghrib', label: isEn ? 'Maghrib' : 'المغرب', iconSrc: '/assets/3d_icons/icon_prayer_maghrib.png', date: maghribToday },
-    { key: 'Isha', label: isEn ? 'Isha' : 'العشاء', iconSrc: '/assets/3d_icons/icon_prayer_isha.png', date: ishaToday },
+    { key: 'Fajr', label: isEn ? 'Fajr' : 'الفجر', iconSrc: '/assets/3d_icons/icon_prayer_fajr.webp', date: fajrToday },
+    { key: 'Dhuhr', label: isEn ? 'Dhuhr' : 'الظهر', iconSrc: '/assets/3d_icons/icon_prayer_dhuhr.webp', date: dhuhrToday },
+    { key: 'Asr', label: isEn ? 'Asr' : 'العصر', iconSrc: '/assets/3d_icons/icon_prayer_asr.webp', date: asrToday },
+    { key: 'Maghrib', label: isEn ? 'Maghrib' : 'المغرب', iconSrc: '/assets/3d_icons/icon_prayer_maghrib.webp', date: maghribToday },
+    { key: 'Isha', label: isEn ? 'Isha' : 'العشاء', iconSrc: '/assets/3d_icons/icon_prayer_isha.webp', date: ishaToday },
   ];
 
   const activePrayerKey = previewPrayerKey || prayerData.nextKey;

@@ -312,7 +312,7 @@ export const HomeAdhkarCard: React.FC<HomeAdhkarCardProps> = ({
             {
               id: 'salah-adhkar',
               label: isEn ? 'Prayer Dhikr' : 'أذكار الصلاة',
-              img: '/assets/3d_icons/icon_salah_adhkar.png',
+              img: '/assets/3d_icons/icon_salah_adhkar.webp',
               action: () => {
                 markPageAsSeen('salah-adhkar');
                 recordAppVisit('salah-adhkar');
@@ -322,7 +322,7 @@ export const HomeAdhkarCard: React.FC<HomeAdhkarCardProps> = ({
             {
               id: 'sabah-masaa',
               label: isEn ? 'Adhkar' : 'الأذكار',
-              img: '/assets/3d_icons/icon_sabah_masaa.png',
+              img: '/assets/3d_icons/icon_sabah_masaa.webp',
               action: () => {
                 markPageAsSeen('sabah-masaa');
                 recordAppVisit('sabah-masaa');
@@ -332,7 +332,7 @@ export const HomeAdhkarCard: React.FC<HomeAdhkarCardProps> = ({
             {
               id: 'adia',
               label: isEn ? 'Supplications' : 'الأدعية',
-              img: '/assets/3d_icons/icon_adia.png',
+              img: '/assets/3d_icons/icon_adia.webp',
               action: () => {
                 markPageAsSeen('adia');
                 recordAppVisit('adia');
@@ -342,7 +342,7 @@ export const HomeAdhkarCard: React.FC<HomeAdhkarCardProps> = ({
             {
               id: 'hisn-muslim',
               label: isEn ? 'Hisn Al-Muslim' : 'حصن المسلم',
-              img: '/assets/3d_icons/icon_hisn.png',
+              img: '/assets/3d_icons/icon_hisn.webp',
               action: () => {
                 markPageAsSeen('hisn-muslim');
                 recordAppVisit('hisn-muslim');
@@ -352,7 +352,7 @@ export const HomeAdhkarCard: React.FC<HomeAdhkarCardProps> = ({
             {
               id: 'others',
               label: isEn ? 'Ruqyah Shariah' : 'الرقية الشرعية',
-              img: '/assets/3d_icons/icon_ruqyah.png',
+              img: '/assets/3d_icons/icon_ruqyah.webp',
               action: () => {
                 markPageAsSeen('others');
                 recordAppVisit('others');

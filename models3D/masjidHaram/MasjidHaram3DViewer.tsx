@@ -219,15 +219,15 @@ export const MasjidHaram3DViewer: React.FC<MasjidHaram3DViewerProps> = ({
     <div
       className="relative w-full h-full overflow-hidden select-none bg-[#0b1220]"
       dir={isRTL ? 'rtl' : 'ltr'}
-      onPointerDownCapture={() => {
-        if (state.makkahLivePrayerSnap?.autoplayBlocked && !state.makkahLivePrayerSnap?.audioMuted) {
-          actions.handleUnlockMakkahAudio();
+      onPointerUpCapture={() => {
+        if (!state.makkahLivePrayerSnap?.audioMuted) {
+          actions.handleUnlockMakkahAudio(false);
         }
       }}
       onClick={(e) => {
         e.stopPropagation();
-        if (state.makkahLivePrayerSnap?.autoplayBlocked && !state.makkahLivePrayerSnap?.audioMuted) {
-          actions.handleUnlockMakkahAudio();
+        if (!state.makkahLivePrayerSnap?.audioMuted) {
+          actions.handleUnlockMakkahAudio(false);
         }
       }}
     >
@@ -340,7 +340,7 @@ export const MasjidHaram3DViewer: React.FC<MasjidHaram3DViewerProps> = ({
                 )}
                 dockExpanded={state.dockExpanded}
                 onToggleMute={actions.handleToggleMakkahAudioMute}
-                onUnlockAudio={actions.handleUnlockMakkahAudio}
+                onUnlockAudio={() => actions.handleUnlockMakkahAudio(true)}
               />
           )}
 
