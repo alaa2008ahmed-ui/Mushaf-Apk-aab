@@ -137,24 +137,16 @@ export default defineConfig(() => {
           '@': path.resolve(__dirname, '.'),
         }
       },
+      esbuild: {
+        drop: ['debugger'],
+        pure: ['console.log', 'console.debug', 'console.info'],
+        legalComments: 'none',
+      },
       build: {
         outDir: 'dist',
         emptyOutDir: true,
         sourcemap: false,
-        minify: 'terser',
-        terserOptions: {
-          compress: {
-            drop_debugger: true,
-            pure_funcs: ['console.log', 'console.debug', 'console.info'],
-            passes: 2,
-          },
-          mangle: {
-            safari10: false,
-          },
-          format: {
-            comments: false,
-          },
-        },
+        minify: 'esbuild',
       },
     };
 });

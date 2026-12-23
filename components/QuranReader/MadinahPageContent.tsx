@@ -829,6 +829,29 @@ const MadinahPageContent: React.FC<MadinahPageContentProps> = React.memo(
                     });
             }
 
+            let retryTimer: number | null = null;
+            const loadFontsWithGuard = (retriesLeft: number) => {
+                Promise.all([
+                    loadMadinahPageFont(pageNum),
+                    hasBasmallahLine ? loadMadinahPageFont(1) : Promise.resolve(),
+                ]).then(() => {
+                    if (cancelled) return;
+                    const loadedNow =
+                        isMadinahPageFontLoadedSync(pageNum) &&
+                        (!hasBasmallahLine || isMadinahPageFontLoadedSync(1));
+                    if (loadedNow) {
+                        setFontLoaded(true);
+                        setLayoutTick((t) => t + 1);
+                    } else if (retriesLeft > 0) {
+                        retryTimer = window.setTimeout(() => {
+                            if (!cancelled) {
+                                loadFontsWithGuard(retriesLeft - 1);
+                            }
+                        }, 450);
+                    }
+                });
+            };
+
             const readyNow =
                 isMadinahPageFontLoadedSync(pageNum) &&
                 (!hasBasmallahLine || isMadinahPageFontLoadedSync(1));
@@ -837,15 +860,7 @@ const MadinahPageContent: React.FC<MadinahPageContentProps> = React.memo(
                 setFontLoaded((prev) => (prev ? prev : true));
             } else {
                 setFontLoaded(false);
-                Promise.all([
-                    loadMadinahPageFont(pageNum),
-                    hasBasmallahLine ? loadMadinahPageFont(1) : Promise.resolve(),
-                ]).then(() => {
-                    if (!cancelled) {
-                        setFontLoaded(true);
-                        setLayoutTick((t) => t + 1);
-                    }
-                });
+                loadFontsWithGuard(3);
             }
 
             if (isActiveSlide) {
@@ -854,6 +869,9 @@ const MadinahPageContent: React.FC<MadinahPageContentProps> = React.memo(
 
             return () => {
                 cancelled = true;
+                if (retryTimer !== null) {
+                    window.clearTimeout(retryTimer);
+                }
             };
         }, [pageNum, isActiveSlide, qpcStore, hasBasmallahLine]);
 

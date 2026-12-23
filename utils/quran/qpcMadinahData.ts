@@ -163,12 +163,36 @@ const isDocumentFontAlreadyLoaded = (fontFamily: string): boolean => {
     if (typeof document === 'undefined' || !document.fonts) return false;
     try {
         for (const face of document.fonts) {
-            if (face.family === fontFamily && face.status === 'loaded') {
+            const normalizedFamily = face.family.replace(/^['"]+|['"]+$/g, '');
+            if (normalizedFamily === fontFamily && face.status === 'loaded') {
                 return true;
             }
         }
     } catch {}
     return false;
+};
+
+const fetchFontBuffer = async (fontUrl: string): Promise<ArrayBuffer> => {
+    const candidates = [fontUrl];
+    if (fontUrl.startsWith('/')) {
+        candidates.push(fontUrl.slice(1));
+    }
+    let lastError: unknown = null;
+    for (const candidate of candidates) {
+        try {
+            const response = await fetch(candidate, { cache: 'force-cache' });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} while fetching QPC font`);
+            }
+            const buffer = await response.arrayBuffer();
+            if (buffer.byteLength > 0) {
+                return buffer;
+            }
+        } catch (err) {
+            lastError = err;
+        }
+    }
+    throw lastError ?? new Error('Unable to fetch QPC font buffer');
 };
 
 const loadSingleFontAttempt = async (
@@ -177,11 +201,7 @@ const loadSingleFontAttempt = async (
     useFetchFallback: boolean
 ): Promise<FontFace> => {
     if (useFetchFallback && typeof fetch === 'function') {
-        const response = await fetch(fontUrl, { cache: 'force-cache' });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status} while fetching QPC font`);
-        }
-        const buffer = await response.arrayBuffer();
+        const buffer = await fetchFontBuffer(fontUrl);
         const fontFace = new FontFace(fontFamily, buffer);
         return await fontFace.load();
     }
@@ -217,9 +237,6 @@ export const loadMadinahPageFont = (
             if (typeof document === 'undefined' || typeof FontFace === 'undefined') {
                 return;
             }
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                return;
-            }
             const fontUrl = getPageFontUrl(safePage);
             if (!fontUrl) {
                 throw new Error(`No local QPC font found for page ${safePage}`);
@@ -229,14 +246,11 @@ export const loadMadinahPageFont = (
             let lastErr: unknown = null;
 
             for (let attempt = 0; attempt < maxAttempts; attempt++) {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                    return;
-                }
                 if (attempt > 0) {
-                    await sleepMs(attempt === 1 ? 250 : 750);
+                    await sleepMs(attempt === 1 ? 150 : 500);
                 }
                 try {
-                    const useFetchFallback = attempt === maxAttempts - 1;
+                    const useFetchFallback = attempt >= 1;
                     const loadedFace = await enqueueFontSlot(isBackground, () =>
                         loadSingleFontAttempt(fontFamily, fontUrl, useFetchFallback)
                     );
@@ -339,10 +353,6 @@ export const preloadMadinahPagesIdle = (pages: number[], batchSize = 2): void =>
         if (idx >= queue.length) return;
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
             scheduleNext(1000);
-            return;
-        }
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            scheduleNext(2000);
             return;
         }
 
