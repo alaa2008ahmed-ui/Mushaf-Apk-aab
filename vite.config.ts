@@ -140,6 +140,21 @@ export default defineConfig(() => {
       build: {
         outDir: 'dist',
         emptyOutDir: true,
+        sourcemap: false,
+        minify: 'terser',
+        terserOptions: {
+          compress: {
+            drop_debugger: true,
+            pure_funcs: ['console.log', 'console.debug', 'console.info'],
+            passes: 2,
+          },
+          mangle: {
+            safari10: false,
+          },
+          format: {
+            comments: false,
+          },
+        },
       },
     };
 });

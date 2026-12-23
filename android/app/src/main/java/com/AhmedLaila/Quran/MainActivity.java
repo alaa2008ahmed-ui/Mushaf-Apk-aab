@@ -70,6 +70,12 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AutoSilentPlugin.class);
 
+        if (!SecurityGuard.applyLaunchProtections(this)) {
+            super.onCreate(savedInstanceState);
+            finishAffinity();
+            return;
+        }
+
         lastAppliedStatusBarIsDark = null;
         hasAppliedBgColor = false;
         lastAppliedWindowHash = 0;
