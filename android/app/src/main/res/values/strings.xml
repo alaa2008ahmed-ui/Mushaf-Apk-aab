@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mushaf Ahmed &amp; Laila</string>
-    <string name="title_activity_main">Mushaf Ahmed &amp; Laila</string>
+    <string name="app_name">Quran Kareem</string>
+    <string name="title_activity_main">Quran Kareem</string>
     <string name="package_name">com.AhmedLaila.Quran</string>
     <string name="custom_url_scheme">com.AhmedLaila.Quran</string>
 

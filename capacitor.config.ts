@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: any = {
   appId: 'com.AhmedLaila.Quran',
-  appName: 'Ahmed&Laila',
+  appName: 'Quran Kareem',
   webDir: 'dist',
   backgroundColor: '#00000000',
   server: {
