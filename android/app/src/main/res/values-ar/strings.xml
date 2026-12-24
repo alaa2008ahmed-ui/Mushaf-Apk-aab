@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">القرآن الكريم</string>
+    <string name="app_name">مصحف أحمد وليلى</string>
     <string name="title_activity_main">القرآن الكريم</string>
     <string name="shortcut_quran_short">القرآن الكريم</string>
     <string name="shortcut_quran_long">تلاوة القرآن الكريم</string>
