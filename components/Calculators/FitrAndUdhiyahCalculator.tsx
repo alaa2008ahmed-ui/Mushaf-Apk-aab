@@ -149,7 +149,7 @@ const FitrAndUdhiyahCalculator: React.FC<FitrAndUdhiyahCalculatorProps> = ({
     };
 
     // --- 1. Zakat al-Fitr States ---
-    const [familyMembers, setFamilyMembers] = useState<string>('4');
+    const [familyMembers, setFamilyMembers] = useState<string>('');
     const [selectedGrain, setSelectedGrain] = useState<string>('rice');
     const [cashValuePerPerson, setCashValuePerPerson] = useState<string>('35');
     const [includeUnbornBaby, setIncludeUnbornBaby] = useState<boolean>(false);
@@ -174,7 +174,7 @@ const FitrAndUdhiyahCalculator: React.FC<FitrAndUdhiyahCalculatorProps> = ({
 
     const clearAll = () => {
         if (subTab === 'fitr') {
-            setFamilyMembers('1');
+            setFamilyMembers('');
             setCashValuePerPerson('0');
             setIncludeUnbornBaby(false);
         } else {
@@ -300,11 +300,11 @@ const FitrAndUdhiyahCalculator: React.FC<FitrAndUdhiyahCalculatorProps> = ({
                                 <div className="flex items-center gap-2.5 flex-wrap overflow-visible pb-1">
                                     <input
                                         type="number"
-                                        min="1"
+                                        min="0"
                                         value={familyMembers}
                                         onChange={e => setFamilyMembers(e.target.value)}
                                         className={`app-3d-recessed-field border-0 w-24 p-3 rounded-2xl text-center font-bold text-base tabular-nums focus:ring-2 focus:ring-primary/40 focus:outline-hidden ${s3d.recessedInputClass}`}
-                                        placeholder="1"
+                                        placeholder="0"
                                     />
                                     <div className="flex gap-2 flex-wrap overflow-visible">
                                         {[1, 2, 4, 5, 7].map(num => {

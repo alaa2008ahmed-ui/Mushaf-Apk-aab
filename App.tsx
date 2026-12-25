@@ -805,11 +805,15 @@ function App() {
       setHistory(['home']);
     }
     else if (action === 'open_athkar' || (action === 'ui_click' && params?.label?.includes('اذكار'))) handleNavigate('sabah-masaa');
+    else if (action === 'open_monthly_prayer_times') handleNavigate('monthly-prayer-times');
+    else if (action === 'open_prayer_calc_settings') handleNavigate('prayer-calculation-settings');
     else if (action === 'open_prayer' || (action === 'ui_click' && params?.label?.includes('صلاه'))) handleNavigate('prayer-times');
     else if (action === 'open_qibla' || (action === 'ui_click' && params?.label?.includes('قبله'))) handleNavigate('qibla');
-    else if (action === 'open_tasbeeh' || (action === 'ui_click' && params?.label?.includes('مسبحه'))) handleNavigate('tasbeeh');
+    else if (action === 'open_tasbeeh' || (action === 'ui_click' && (params?.label?.includes('مسبحه') || params?.label?.includes('سبحه')))) handleNavigate('tasbeeh');
     else if (action === 'open_nawawi' || (action === 'ui_click' && params?.label?.includes('اربعون'))) handleNavigate('nawawi');
     else if (action === 'open_calculators' || (action === 'ui_click' && params?.label?.includes('حاسبه'))) handleNavigate('calculators');
+    else if (action === 'open_habit_tracker' || (action === 'ui_click' && (params?.label?.includes('مربي العبادات') || params?.label?.includes('متابع العبادات')))) handleNavigate('habit-tracker');
+    else if (action === 'open_ruqyah' || (action === 'ui_click' && params?.label?.includes('رقيه'))) handleNavigate('others');
     else if (action === 'open_listen' || (action === 'ui_click' && params?.label?.includes('استماع'))) handleNavigate('listen');
     else if (action === 'open_adia' || (action === 'ui_click' && params?.label?.includes('ادعيه'))) handleNavigate('adia');
     else if (action === 'open_salah_adhkar' || (action === 'ui_click' && params?.label?.includes('اذكار الصلاه'))) handleNavigate('salah-adhkar');
@@ -819,8 +823,11 @@ function App() {
     else if (action === 'open_asmaul_husna' || (action === 'ui_click' && params?.label?.includes('اسماء الله'))) handleNavigate('asmaul-husna');
     else if (action === 'open_islamic_sites' || (action === 'ui_click' && params?.label?.includes('مواقع'))) handleNavigate('islamic-sites');
     else if (action === 'open_seerah' || (action === 'ui_click' && params?.label?.includes('سيره'))) handleNavigate('prophetic-seerah');
+    else if (action === 'open_ten_promised' || (action === 'ui_click' && params?.label?.includes('مبشرون'))) handleNavigate('ten-promised');
+    else if (action === 'open_divine_miracles' || (action === 'ui_click' && params?.label?.includes('معجزات'))) handleNavigate('divine-miracles');
     else if (action === 'open_daily_wird' || (action === 'ui_click' && params?.label?.includes('ورد'))) handleNavigate('daily-wird');
     else if (action === 'open_memorization' || (action === 'ui_click' && params?.label?.includes('تحفيظ'))) handleNavigate('memorization');
+    else if (action === 'open_quran_landscape') handleNavigate('quran-landscape');
     else if (action === 'open_quran' || (action === 'ui_click' && params?.label?.includes('مصحف'))) handleNavigate('quran');
     else if (action === 'open_voice_control' || (action === 'ui_click' && params?.label?.includes('تحكم صوتي'))) handleNavigate('voice-control');
     else if (action === 'set_orientation_horizontal' || action === 'set_orientation_vertical') {

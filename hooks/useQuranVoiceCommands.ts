@@ -1,6 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
-import { JUZ_MAP, THEMES, SURAH_NAMES_AR, ReadingMode } from '../components/QuranReader/constants';
+import { JUZ_MAP, THEMES, SURAH_NAMES_AR, SURAH_NAMES_EN, ReadingMode } from '../components/QuranReader/constants';
 import { parseVoiceCommand, normalizeArabic } from '../utils/audio/voiceParser';
 import { getClusterForLanguage, syncClusterSettings } from '../utils/quran/quranClusterSync';
 
@@ -94,7 +94,7 @@ export const useQuranVoiceCommands = ({
 
         const saved = localStorage.getItem('voice_commands_v2');
         const customCommands = saved ? JSON.parse(saved) : [];
-        const parsed = parseVoiceCommand(text, SURAH_NAMES_AR, customCommands);
+        const parsed = parseVoiceCommand(text, SURAH_NAMES_AR, customCommands, SURAH_NAMES_EN);
 
         if (parsed) {
             console.log('QuranReader - Parsed Command:', parsed.action, parsed.params);
@@ -136,7 +136,7 @@ export const useQuranVoiceCommands = ({
                 handleHomeClick();
                 return;
             } else if (action === 'go_athkar') {
-                onNavigate('athkar');
+                onNavigate('sabah-masaa');
                 return;
             } else if (action === 'go_prayer') {
                 onNavigate('prayer-times');
@@ -184,11 +184,11 @@ export const useQuranVoiceCommands = ({
 
         const normalized = normalizeArabic(text);
 
-        if (normalized.includes('تكبير') || normalized.includes('خط كبير')) {
+        if (normalized.includes('تكبير') || normalized.includes('خط كبير') || normalized.includes('zoom in') || normalized.includes('larger') || normalized.includes('bigger')) {
             window.dispatchEvent(new CustomEvent('voice-command', { detail: { action: 'increase_font' } }));
-        } else if (normalized.includes('تصغير') || normalized.includes('خط صغير')) {
+        } else if (normalized.includes('تصغير') || normalized.includes('خط صغير') || normalized.includes('zoom out') || normalized.includes('smaller')) {
             window.dispatchEvent(new CustomEvent('voice-command', { detail: { action: 'decrease_font' } }));
-        } else if (normalized.includes('شغل') || normalized.includes('وقف') || normalized.includes('صوت') || normalized.includes('استماع')) {
+        } else if (normalized.includes('شغل') || normalized.includes('وقف') || normalized.includes('صوت') || normalized.includes('استماع') || normalized.includes('play') || normalized.includes('stop') || normalized.includes('pause') || normalized.includes('audio')) {
             handlePlayButtonPointerDown();
             handlePlayButtonPointerUp();
         }

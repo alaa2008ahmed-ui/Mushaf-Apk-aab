@@ -296,53 +296,64 @@ const PrayerCard: React.FC<PrayerCardProps> = ({
 
             {/* Bottom: Iqama Chip (or Duha Chip for Sunrise) */}
             <div className="w-full flex justify-center items-center z-10 relative -mt-2 pb-3 min-h-[22px]">
-                {prayerKey === 'Sunrise' && duhaTimeStr && !duhaTimeStr.includes('--') ? (() => {
-                    const [hh, mm] = duhaTimeStr.split(':');
-                    const hInt = parseInt(hh, 10);
-                    const isPm = !isNaN(hInt) && hInt >= 12;
-                    const h12 = !isNaN(hInt) ? (hInt % 12 || 12) : 0;
-                    const period = isEn ? (isPm ? 'PM' : 'AM') : (isPm ? 'م' : 'ص');
-                    const formattedDuha = !isNaN(hInt)
-                        ? (isEn ? `${h12}:${mm.padStart(2, '0')} ${period}` : `${formatNumber(`${h12}:${mm.padStart(2, '0')}`)} ${period}`)
-                        : '--:--';
-                    return (
-                        <button 
-                            type="button"
-                            onClick={() => openSettings('Sunrise')}
-                            className={`${inlineBtnClass} text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl whitespace-nowrap leading-tight cursor-pointer flex items-center gap-1`} 
-                            style={{
-                                ...inlineBtnSurfaceStyle,
-                                color: isNextPrayer 
-                                    ? nextTextColor 
-                                    : (isBlackTheme ? '#FFFFFF' : '#000000'),
-                            }}
-                            title={tPrayer('duhaButtonTooltip', language)}
-                            aria-label={tPrayer('duhaButtonTooltip', language)}
-                        >
-                            <span style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }}>{tPrayer('duha', language)}:</span>
-                            <span className="font-mono tabular-nums font-extrabold" style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }} dir={language === 'ar' ? 'rtl' : 'ltr'}>{formattedDuha}</span>
-                        </button>
-                    );
-                })() : prayerKey !== 'Sunrise' && iqamaTime && !iqamaTime.includes('--') ? (
-                    <button 
-                        type="button"
-                        onClick={() => openSettings(prayerKey)}
-                        className={`${inlineBtnClass} text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl whitespace-nowrap leading-tight cursor-pointer flex items-center gap-1`} 
-                        style={{
-                            ...inlineBtnSurfaceStyle,
-                            color: isNextPrayer 
-                                ? nextTextColor 
-                                : (isBlackTheme ? '#FFFFFF' : '#000000'),
-                        }}
-                        title={tPrayer('iqamaButtonTooltip', language)}
-                        aria-label={tPrayer('iqamaButtonTooltip', language)}
-                    >
-                        <span style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }}>{tPrayer('iqama', language)}:</span>
-                        <span className="font-mono tabular-nums font-extrabold" style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }} dir={language === 'ar' ? 'rtl' : 'ltr'}>{formatNumber(iqamaTime)}</span>
-                    </button>
-                ) : (
-                    <div className="h-4" />
-                )}
+                {(() => {
+                    const formatChipTime12 = (rawTime: string) => {
+                        const [hh, mm = '00'] = rawTime.split(':');
+                        const hInt = parseInt(hh, 10);
+                        if (isNaN(hInt)) return '--:--';
+                        const isPm = hInt >= 12;
+                        const h12 = hInt % 12 || 12;
+                        const mmPadded = mm.padStart(2, '0');
+                        const period = isEn ? (isPm ? 'PM' : 'AM') : (isPm ? 'م' : 'ص');
+                        return isEn ? `${h12}:${mmPadded} ${period}` : `${formatNumber(`${h12}:${mmPadded}`)} ${period}`;
+                    };
+
+                    if (prayerKey === 'Sunrise' && duhaTimeStr && !duhaTimeStr.includes('--')) {
+                        const formattedDuha = formatChipTime12(duhaTimeStr);
+                        return (
+                            <button 
+                                type="button"
+                                onClick={() => openSettings('Sunrise')}
+                                className={`${inlineBtnClass} text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl whitespace-nowrap leading-tight cursor-pointer flex items-center gap-1`} 
+                                style={{
+                                    ...inlineBtnSurfaceStyle,
+                                    color: isNextPrayer 
+                                        ? nextTextColor 
+                                        : (isBlackTheme ? '#FFFFFF' : '#000000'),
+                                }}
+                                title={tPrayer('duhaButtonTooltip', language)}
+                                aria-label={tPrayer('duhaButtonTooltip', language)}
+                            >
+                                <span style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }}>{tPrayer('duha', language)}:</span>
+                                <span className="font-mono tabular-nums font-extrabold" style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }} dir={language === 'ar' ? 'rtl' : 'ltr'}>{formattedDuha}</span>
+                            </button>
+                        );
+                    }
+
+                    if (prayerKey !== 'Sunrise' && iqamaTime && !iqamaTime.includes('--')) {
+                        const formattedIqama = formatChipTime12(iqamaTime);
+                        return (
+                            <button 
+                                type="button"
+                                onClick={() => openSettings(prayerKey)}
+                                className={`${inlineBtnClass} text-[11px] font-extrabold px-2.5 py-0.5 rounded-xl whitespace-nowrap leading-tight cursor-pointer flex items-center gap-1`} 
+                                style={{
+                                    ...inlineBtnSurfaceStyle,
+                                    color: isNextPrayer 
+                                        ? nextTextColor 
+                                        : (isBlackTheme ? '#FFFFFF' : '#000000'),
+                                }}
+                                title={tPrayer('iqamaButtonTooltip', language)}
+                                aria-label={tPrayer('iqamaButtonTooltip', language)}
+                            >
+                                <span style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }}>{tPrayer('iqama', language)}:</span>
+                                <span className="font-mono tabular-nums font-extrabold" style={{ color: isNextPrayer ? nextTextColor : (isBlackTheme ? '#FFFFFF' : '#000000') }} dir={language === 'ar' ? 'rtl' : 'ltr'}>{formattedIqama}</span>
+                            </button>
+                        );
+                    }
+
+                    return <div className="h-4" />;
+                })()}
             </div>
         </div>
     );

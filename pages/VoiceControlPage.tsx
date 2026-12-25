@@ -159,6 +159,9 @@ const VoiceControlPage: React.FC<{ onBack: () => void, onNavigate: (pageId: stri
                                 <p className="text-xs opacity-70 mt-1" style={{ color: tokens.subtextColor }}>
                                     {isEnabled ? (isEn ? 'You can speak commands from anywhere in the app' : 'يمكنك التحدث بالأوامر من أي مكان في التطبيق') : (isEn ? 'Tap the button to enable continuous listening' : 'اضغط على الزر لتفعيل الاستماع الدائم')}
                                 </p>
+                                <p className="text-[11px] opacity-60 mt-1 font-medium" style={{ color: accentColor }}>
+                                    {isEn ? 'Recognition Language: English (en-US)' : 'لغة الاستماع: العربية (ar-SA)'}
+                                </p>
                             </div>
 
                             {transcript && isListening && (
@@ -279,37 +282,70 @@ const VoiceControlPage: React.FC<{ onBack: () => void, onNavigate: (pageId: stri
                                             <>
                                                 <li>"Home": To return to the main screen.</li>
                                                 <li>"Quran" / "Reading Page": To open the Noble Quran.</li>
+                                                <li>"Landscape Quran": To open horizontal Quran reading mode.</li>
+                                                <li>"Listen to Quran" / "Reciters": To open reciters audio page.</li>
+                                                <li>"Daily Wird": To open your daily Quran reading plan.</li>
+                                                <li>"Memorization" / "Hifz": To open Quran memorization.</li>
                                                 <li>"Prayer Times": To go to prayer times.</li>
-                                                <li>"Qibla": To open Qibla compass.</li>
-                                                <li>"Tasbeeh": To open electronic rosary.</li>
+                                                <li>"Monthly Prayer Times": To open the monthly prayer schedule.</li>
+                                                <li>"Prayer Calculation Settings": To open prayer calculation settings.</li>
+                                                <li>"Qibla" / "Compass": To open Qibla compass.</li>
                                                 <li>"Athkar": To open morning and evening remembrance.</li>
                                                 <li>"Prayer Athkar": To open post-prayer remembrance.</li>
+                                                <li>"Supplications" / "Dua": To open supplications page.</li>
+                                                <li>"Tasbeeh": To open electronic rosary.</li>
+                                                <li>"Ruqyah" / "Ruqyah Shariah": To open Ruqyah Shariah page.</li>
                                                 <li>"Hisn Almuslim": To open Fortress of the Muslim.</li>
-                                                <li>"Calendar": To open Islamic and Gregorian calendar.</li>
-                                                <li>"Listen to Quran": To open reciters audio page.</li>
-                                                <li>"Settings": To open app settings.</li>
-                                                <li>"Voice Control": To go to voice control settings.</li>
-                                                <li>"Supplications": To open supplications page.</li>
                                                 <li>"Hajj and Umrah": To open Hajj & Umrah guide.</li>
-                                                <li>"Nawawi": To open Al-Nawawi's 40 Hadith.</li>
-                                                <li>"Back": To go back to the previous page.</li>
+                                                <li>"Names of Allah": To open Asmaul Husna (99 Names).</li>
+                                                <li>"Habit Tracker": To open daily worship & habit tracker.</li>
+                                                <li>"Prophetic Seerah" / "Seerah": To open the Prophet's biography.</li>
+                                                <li>"Ten Promised Paradise": To open the Ten Promised Paradise page.</li>
+                                                <li>"Divine Miracles": To open Divine Miracles page.</li>
+                                                <li>"Nawawi" / "Forty Hadith": To open Al-Nawawi's 40 Hadith.</li>
+                                                <li>"Islamic Calculators" / "Zakat": To open Sharia calculators.</li>
+                                                <li>"Calendar" / "Hijri Calendar": To open Islamic & Gregorian calendar.</li>
+                                                <li>"Islamic Sites": To open useful Islamic websites.</li>
+                                                <li>"Search" / "Global Search": To open app-wide search.</li>
+                                                <li>"Voice Control": To go to voice control settings.</li>
+                                                <li>"Disable Voice Control" / "Stop Listening": To turn off the microphone.</li>
+                                                <li>"Settings": To open app settings.</li>
+                                                <li>"Back" / "Go Back": To go back to the previous page.</li>
                                                 <li>"Exit": To close the app.</li>
                                             </>
                                         ) : (
                                             <>
                                                 <li>"الرئيسية": للعودة إلى الشاشة الرئيسية.</li>
                                                 <li>"مصحف" / "صفحة القراءة" / "القرآن الكريم": لفتح المصحف الشريف.</li>
-                                                <li>"فتح مواقيت الصلاة": للانتقال لصفحة مواقيت الصلاة.</li>
-                                                <li>"فتح القبلة": لفتح بوصلة القبلة.</li>
-                                                <li>"فتح السبحة": لفتح المسبحة الإلكترونية.</li>
-                                                <li>"فتح الأذكار": لفتح أذكار الصباح والمساء.</li>
-                                                <li>"فتح حصن المسلم": لفتح كتاب حصن المسلم.</li>
-                                                <li>"فتح التقويم": لفتح التقويم الهجري والميلادي.</li>
-                                                <li>"فتح الاستماع للقرآن": لفتح صفحة الاستماع لمشاهير القراء.</li>
-                                                <li>"فتح الإعدادات": لفتح صفحة إعدادات التطبيق.</li>
-                                                <li>"فتح التحكم الصوتي": للانتقال لإعدادات التحكم الصوتي.</li>
-                                                <li>"فتح الأربعون النووية": لفتح صفحة الأربعون النووية.</li>
-                                                <li>"رجوع": للعودة الى الصفحه السابقة.</li>
+                                                <li>"المصحف الأفقي": لفتح القراءة بالوضع الأفقي.</li>
+                                                <li>"الاستماع للقرآن" / "القراء": لفتح صفحة الاستماع لمشاهير القراء.</li>
+                                                <li>"الورد اليومي": لفتح صفحة الورد اليومي.</li>
+                                                <li>"التحفيظ" / "تحفيظ القرآن": لفتح صفحة التحفيظ.</li>
+                                                <li>"مواقيت الصلاة": للانتقال لصفحة مواقيت الصلاة.</li>
+                                                <li>"مواقيت الشهر" / "إمساكية الشهر": لفتح جدول المواقيت الشهري.</li>
+                                                <li>"إعدادات حساب المواقيت": لفتح إعدادات حساب الصلاة.</li>
+                                                <li>"القبلة": لفتح بوصلة القبلة.</li>
+                                                <li>"الأذكار": لفتح أذكار الصباح والمساء.</li>
+                                                <li>"أذكار الصلاة": لفتح أذكار ما بعد الصلاة.</li>
+                                                <li>"الأدعية": لفتح صفحة الأدعية.</li>
+                                                <li>"السبحة" / "التسبيح": لفتح المسبحة الإلكترونية.</li>
+                                                <li>"الرقية الشرعية": لفتح صفحة الرقية الشرعية.</li>
+                                                <li>"حصن المسلم": لفتح كتاب حصن المسلم.</li>
+                                                <li>"الحج والعمرة": لفتح دليل الحج والعمرة.</li>
+                                                <li>"أسماء الله الحسنى": لفتح صفحة أسماء الله الحسنى.</li>
+                                                <li>"مربي العبادات" / "متابع العبادات": لفتح متابعة العبادات اليومية.</li>
+                                                <li>"السيرة النبوية": لفتح صفحة السيرة النبوية.</li>
+                                                <li>"العشرة المبشرون": لفتح صفحة العشرة المبشرون بالجنة.</li>
+                                                <li>"المعجزات الإلهية": لفتح صفحة المعجزات الإلهية.</li>
+                                                <li>"الأربعون النووية": لفتح صفحة الأربعون النووية.</li>
+                                                <li>"الحاسبة الشرعية": لفتح حاسبات الزكاة والمواريث والكفارات.</li>
+                                                <li>"التقويم": لفتح التقويم الهجري والميلادي.</li>
+                                                <li>"مواقع إسلامية": لفتح دليل المواقع الإسلامية.</li>
+                                                <li>"البحث" / "البحث الشامل": لفتح صفحة البحث.</li>
+                                                <li>"التحكم الصوتي": للانتقال لإعدادات التحكم الصوتي.</li>
+                                                <li>"إيقاف التحكم الصوتي": لتعطيل الميكروفون وإيقاف الاستماع.</li>
+                                                <li>"الإعدادات": لفتح إعدادات القراءة والتطبيق.</li>
+                                                <li>"رجوع": للعودة إلى الصفحة السابقة.</li>
                                                 <li>"خروج": لإغلاق التطبيق.</li>
                                             </>
                                         )}
@@ -351,15 +387,19 @@ const VoiceControlPage: React.FC<{ onBack: () => void, onNavigate: (pageId: stri
                                     <ul className={`list-disc space-y-1.5 text-xs sm:text-sm leading-relaxed ${isEn ? 'pl-6' : 'pr-6'}`} style={{ color: 'var(--text-color)' }}>
                                         {isEn ? (
                                             <>
-                                                <li>"Surah [Name]" to jump to the start of a Surah.</li>
-                                                <li>"Page [Number]" to jump to a specific page.</li>
-                                                <li>"Juz [Number]" to jump to a specific Juz.</li>
+                                                <li>"Surah [Name]" (e.g. "Surah Al-Kahf") to jump to the start of a Surah.</li>
+                                                <li>"Surah [Name] Verse [Number]" (e.g. "Al-Baqarah verse 255") to jump to a specific Ayah.</li>
+                                                <li>"Page [Number]" to jump to a specific page (1–604).</li>
+                                                <li>"Juz [Number]" to jump to a specific Juz (1–30).</li>
+                                                <li>"Next page" / "Previous page" to turn pages.</li>
                                             </>
                                         ) : (
                                             <>
                                                 <li>"سورة [اسم السورة]" للانتقال لبداية السورة.</li>
-                                                <li>"صفحة [رقم]" للانتقال لصفحة محددة.</li>
-                                                <li>"جزء [رقم]" للانتقال لبداية الجزء.</li>
+                                                <li>"سورة [اسم السورة] آية [رقم]" للانتقال لآية محددة.</li>
+                                                <li>"صفحة [رقم]" للانتقال لصفحة محددة (1–604).</li>
+                                                <li>"جزء [رقم]" للانتقال لبداية الجزء (1–30).</li>
+                                                <li>"التالي" / "السابق" لتقليب الصفحات.</li>
                                             </>
                                         )}
                                     </ul>
@@ -397,23 +437,33 @@ const VoiceControlPage: React.FC<{ onBack: () => void, onNavigate: (pageId: stri
                                             <>
                                                 <li>"Zoom in" / "Larger font": To increase font size.</li>
                                                 <li>"Zoom out" / "Smaller font": To decrease font size.</li>
-                                                <li>"Play audio": To start Quran recitation.</li>
-                                                <li>"Stop audio": To stop recitation.</li>
-                                                <li>"Show tafseer": To open verse commentary.</li>
-                                                <li>"Open bookmarks": To view saved bookmarks.</li>
-                                                <li>"Auto scroll": To toggle auto scrolling.</li>
+                                                <li>"Font size [Number]": To set a specific font size.</li>
+                                                <li>"Play audio" / "Recite": To start Quran recitation.</li>
+                                                <li>"Stop audio" / "Stop": To stop recitation.</li>
+                                                <li>"Show tafseer" / "Tafsir": To open verse commentary.</li>
+                                                <li>"Open bookmarks" / "Save bookmark": To view or save bookmarks.</li>
+                                                <li>"Auto scroll" / "Pause auto scroll" / "Stop auto scroll": To control auto scrolling.</li>
+                                                <li>"Faster" / "Slower": To adjust auto scroll speed.</li>
+                                                <li>"Landscape" / "Portrait": To switch reading orientation.</li>
+                                                <li>"Theme [Color]" (e.g. "Dark mode", "Green theme", "Gold theme"): To change theme.</li>
+                                                <li>"Share": To share the current verse.</li>
                                                 <li>"Open search": To search the Quran.</li>
-                                                <li>"Close menu": To close any active menu.</li>
+                                                <li>"Close menu" / "Close": To close any active menu.</li>
                                             </>
                                         ) : (
                                             <>
                                                 <li>"تكبير الخط": لزيادة حجم خط القراءة.</li>
                                                 <li>"تصغير الخط": لتقليل حجم خط القراءة.</li>
+                                                <li>"خط [رقم]": لضبط حجم الخط مباشرة.</li>
                                                 <li>"تشغيل الصوت": لبدء تلاوة الآيات في الصفحة الحالية.</li>
                                                 <li>"إيقاف الصوت": لإيقاف التلاوة.</li>
                                                 <li>"عرض التفسير": لفتح نافذة التفسير للآيات.</li>
-                                                <li>"فتح العلامات": لفتح قائمة الإشارات المرجعية المحفوظة.</li>
-                                                <li>"تشغيل التمرير التلقائي": لتفعيل التمرير التلقائي.</li>
+                                                <li>"فتح العلامات" / "حفظ الآية": لعرض أو حفظ الإشارات المرجعية.</li>
+                                                <li>"التمرير التلقائي" / "إيقاف التمرير" / "إغلاق التمرير": للتحكم بالتمرير التلقائي.</li>
+                                                <li>"أسرع" / "أبطئ": للتحكم بسرعة التمرير التلقائي.</li>
+                                                <li>"أفقي" / "رأسي": لتغيير اتجاه عرض المصحف.</li>
+                                                <li>"ثيم [اللون]" (مثل: "ذهبي"، "أخضر"، "أزرق"، "نبيتي"، "ليلي"): لتغيير المظهر.</li>
+                                                <li>"مشاركة": لمشاركة الآية.</li>
                                                 <li>"فتح البحث": لفتح محرك البحث في القرآن.</li>
                                                 <li>"إغلاق القائمة": لإغلاق أي قائمة مفتوحة.</li>
                                             </>

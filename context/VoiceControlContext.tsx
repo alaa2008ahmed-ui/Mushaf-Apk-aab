@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { parseVoiceCommand, normalizeArabic } from '../utils/audio/voiceParser';
-import { SURAH_NAMES_AR } from '../components/QuranReader/constants';
+import { SURAH_NAMES_AR, SURAH_NAMES_EN } from '../components/QuranReader/constants';
 import { requestMicrophonePermission } from '../utils/notifications/permissionHelper';
 import { acquireListenInterruption, releaseListenInterruption } from '../utils/audio/listenAudioCoordinator';
+import { useLanguage } from './LanguageContext';
 
 export interface VoiceCommand {
     id: string;
@@ -67,6 +68,25 @@ const DEFAULT_COMMANDS: VoiceCommand[] = [
     { id: 'nav_memorization', phrase: 'التحفيظ', action: 'open_memorization', isDefault: true },
     { id: 'open_nawawi', phrase: 'فتح الاربعون النوويه', action: 'open_nawawi', isDefault: true },
     { id: 'nav_nawawi', phrase: 'الاربعون النوويه', action: 'open_nawawi', isDefault: true },
+    { id: 'open_islamic_sites', phrase: 'فتح مواقع اسلامية', action: 'open_islamic_sites', isDefault: true },
+    { id: 'nav_islamic_sites', phrase: 'مواقع اسلامية', action: 'open_islamic_sites', isDefault: true },
+    { id: 'open_calculators', phrase: 'فتح الحاسبة الشرعية', action: 'open_calculators', isDefault: true },
+    { id: 'nav_calculators', phrase: 'الحاسبة الشرعية', action: 'open_calculators', isDefault: true },
+    { id: 'open_habit_tracker', phrase: 'فتح مربي العبادات', action: 'open_habit_tracker', isDefault: true },
+    { id: 'nav_habit_tracker', phrase: 'مربي العبادات', action: 'open_habit_tracker', isDefault: true },
+    { id: 'open_ruqyah', phrase: 'فتح الرقية الشرعية', action: 'open_ruqyah', isDefault: true },
+    { id: 'nav_ruqyah', phrase: 'الرقية الشرعية', action: 'open_ruqyah', isDefault: true },
+    { id: 'open_seerah', phrase: 'فتح السيرة النبوية', action: 'open_seerah', isDefault: true },
+    { id: 'nav_seerah', phrase: 'السيرة النبوية', action: 'open_seerah', isDefault: true },
+    { id: 'open_ten_promised', phrase: 'فتح العشرة المبشرون', action: 'open_ten_promised', isDefault: true },
+    { id: 'nav_ten_promised', phrase: 'العشرة المبشرون', action: 'open_ten_promised', isDefault: true },
+    { id: 'open_divine_miracles', phrase: 'فتح المعجزات الإلهية', action: 'open_divine_miracles', isDefault: true },
+    { id: 'nav_divine_miracles', phrase: 'المعجزات الإلهية', action: 'open_divine_miracles', isDefault: true },
+    { id: 'open_monthly_prayer_times', phrase: 'فتح مواقيت الشهر', action: 'open_monthly_prayer_times', isDefault: true },
+    { id: 'nav_monthly_prayer_times', phrase: 'مواقيت الشهر', action: 'open_monthly_prayer_times', isDefault: true },
+    { id: 'open_prayer_calc_settings', phrase: 'فتح إعدادات حساب المواقيت', action: 'open_prayer_calc_settings', isDefault: true },
+    { id: 'nav_prayer_calc_settings', phrase: 'إعدادات حساب المواقيت', action: 'open_prayer_calc_settings', isDefault: true },
+    { id: 'open_quran_landscape', phrase: 'المصحف الأفقي', action: 'open_quran_landscape', isDefault: true },
     { id: 'go_back', phrase: 'رجوع', action: 'go_back', isDefault: true },
     { id: 'exit_app', phrase: 'خروج', action: 'exit_app', isDefault: true },
     { id: 'increase_font', phrase: 'تكبير الخط', action: 'increase_font', isDefault: true },
@@ -103,6 +123,8 @@ const DEFAULT_COMMANDS: VoiceCommand[] = [
 const VoiceControlContext = createContext<VoiceControlContextType | undefined>(undefined);
 
 export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onAction: (action: string, text: string, params?: any) => void }> = ({ children, onAction }) => {
+    const { language } = useLanguage();
+    const speechLang = language === 'en' ? 'en-US' : 'ar-SA';
     const [isEnabled, setIsEnabledState] = useState(() => {
         try {
             return localStorage.getItem('voice_control_enabled') === 'true';
@@ -128,6 +150,8 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
     const isEnabledRef = useRef(isEnabled);
     const isStartingRef = useRef(false);
     const webRecognitionRef = useRef<any>(null);
+    const speechLangRef = useRef(speechLang);
+    const prevSpeechLangRef = useRef(speechLang);
 
     useEffect(() => {
         localStorage.setItem('voice_commands_v2', JSON.stringify(commands));
@@ -157,8 +181,8 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
         if (activeElement && (activeElement instanceof HTMLInputElement || activeElement instanceof HTMLTextAreaElement)) {
             console.log('Voice Control - Typing into focused input');
             
-            // Special case for Search: Clear search if user says 'إلغاء'
-            if (isSearchContext && (normalizedInput === 'الغاء' || normalizedInput === 'إلغاء' || normalizedInput === 'امسح')) {
+            // Special case for Search: Clear search if user says 'إلغاء' / 'clear' / 'cancel'
+            if (isSearchContext && (normalizedInput === 'الغاء' || normalizedInput === 'إلغاء' || normalizedInput === 'امسح' || normalizedInput === 'clear' || normalizedInput === 'cancel' || normalizedInput === 'clear search')) {
                 console.log('Voice Control - Clearing search');
                 window.dispatchEvent(new CustomEvent('voice-command', { detail: { action: 'clear_search' } }));
                 return;
@@ -186,11 +210,28 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
 
         // 2. Specific Page Context Handling
         if (currentPage === 'search' || isSearchContext) {
-            if (normalizedInput === 'الغاء' || normalizedInput === 'إلغاء' || normalizedInput === 'امسح' || normalizedInput.includes('الغاء البحث') || normalizedInput.includes('بحث جديد')) {
+            if (
+                normalizedInput === 'الغاء' ||
+                normalizedInput === 'إلغاء' ||
+                normalizedInput === 'امسح' ||
+                normalizedInput.includes('الغاء البحث') ||
+                normalizedInput.includes('بحث جديد') ||
+                normalizedInput === 'clear' ||
+                normalizedInput === 'cancel' ||
+                normalizedInput.includes('clear search') ||
+                normalizedInput.includes('new search')
+            ) {
                 window.dispatchEvent(new CustomEvent('voice-command', { detail: { action: 'clear_search' } }));
                 return;
             }
-            if (normalizedInput.includes('اغلاق البحث') || normalizedInput.includes('اغلاق')) {
+            if (
+                normalizedInput.includes('اغلاق البحث') ||
+                normalizedInput.includes('اغلاق') ||
+                normalizedInput.includes('close search') ||
+                normalizedInput === 'close' ||
+                normalizedInput === 'back' ||
+                normalizedInput === 'go back'
+            ) {
                 window.dispatchEvent(new CustomEvent('voice-command', { detail: { action: 'close_search' } }));
                 return;
             }
@@ -201,8 +242,8 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
             return;
         }
 
-        // 3. Use the new parser for Quran navigation and dynamic commands
-        const parsed = parseVoiceCommand(text, SURAH_NAMES_AR, commands);
+        // 3. Use the bilingual parser for page navigation, Quran navigation, and dynamic commands
+        const parsed = parseVoiceCommand(text, SURAH_NAMES_AR, commands, SURAH_NAMES_EN);
         if (parsed) {
             console.log('Voice Control - Parsed Command:', parsed.action, parsed.params);
             
@@ -213,7 +254,7 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
 
             if (parsed.action === 'ui_discovery') {
                 // Try to find a matching UI element and click it (Voice-to-Click Engine)
-                // Prioritize exact matches and specific containers based on context
+                const targetText = normalizeArabic(parsed.params?.text || normalizedInput);
                 const selectors = currentPage === 'quran' 
                     ? '.quran-reader-container button, .quran-reader-container [role="button"], .quran-reader-container li'
                     : 'button, [role="button"], a, .clickable, .voice-target, li, span, h1, h2, h3, p';
@@ -222,7 +263,7 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
                 for (const el of Array.from(elements)) {
                     const htmlEl = el as HTMLElement;
                     const elText = normalizeArabic(htmlEl.innerText || htmlEl.getAttribute('aria-label') || htmlEl.title || '');
-                    if (elText && (elText === normalizedInput || elText.includes(normalizedInput))) {
+                    if (elText && targetText && (elText === targetText || elText.includes(targetText))) {
                         console.log('Voice Control - UI Discovery: Clicking', elText);
                         htmlEl.click();
                         return;
@@ -235,9 +276,12 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
         }
 
         // 4. Fallback to basic pattern matching for Quran navigation (if parser missed it)
-        if (normalizedInput.includes('سوره') || normalizedInput.includes('سورة') || 
-            normalizedInput.includes('صفحه') || normalizedInput.includes('صفحة') || 
-            normalizedInput.includes('جزء')) {
+        if (
+            normalizedInput.includes('سوره') || normalizedInput.includes('سورة') ||
+            normalizedInput.includes('صفحه') || normalizedInput.includes('صفحة') ||
+            normalizedInput.includes('جزء') ||
+            /\b(surah|sura|chapter|page|juz|verse|ayah)\b/i.test(normalizedInput)
+        ) {
             console.log('Voice Control - Fallback Match: Quran Navigation');
             onAction('quran_navigation', text);
         }
@@ -270,7 +314,7 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
                 const recognition = new SpeechRecognitionAPI();
                 // Set continuous to true to prevent constant restarting and beeping
                 recognition.continuous = true; 
-                recognition.lang = 'ar-SA';
+                recognition.lang = speechLangRef.current;
                 recognition.interimResults = true;
                 
                 recognition.onstart = () => {
@@ -325,6 +369,7 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
             }
             
             try {
+                webRecognitionRef.current.lang = speechLangRef.current;
                 webRecognitionRef.current.start();
             } catch (e) {
                 // Already started
@@ -358,7 +403,7 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
                 try {
                     setIsListening(true);
                     const result = await SpeechRecognition.start({
-                        language: "ar-SA",
+                        language: speechLangRef.current,
                         maxResults: 1,
                         partialResults: false, // Changed to false for stability on mobile
                         popup: false 
@@ -442,6 +487,33 @@ export const VoiceControlProvider: React.FC<{ children: React.ReactNode, onActio
             stopRecognition();
         }
     }, [isEnabled, startRecognition, stopRecognition]);
+
+    // Sync app language changes to speech recognition locale and restart cleanly if active
+    useEffect(() => {
+        speechLangRef.current = speechLang;
+        if (prevSpeechLangRef.current !== speechLang) {
+            prevSpeechLangRef.current = speechLang;
+            if (isEnabledRef.current) {
+                const restartForLanguage = async () => {
+                    if (webRecognitionRef.current) {
+                        try {
+                            webRecognitionRef.current.abort();
+                        } catch (_) {}
+                        webRecognitionRef.current.lang = speechLang;
+                    }
+                    await stopRecognition();
+                    if (isEnabledRef.current) {
+                        setTimeout(() => {
+                            if (isEnabledRef.current) startRecognition();
+                        }, 250);
+                    }
+                };
+                restartForLanguage();
+            } else if (webRecognitionRef.current) {
+                webRecognitionRef.current.lang = speechLang;
+            }
+        }
+    }, [speechLang, startRecognition, stopRecognition]);
 
     // Pause ListenQuran playback while voice control microphone is actively listening
     useEffect(() => {
