@@ -505,7 +505,7 @@ const DISTRESS_RELIEF_DUAA: { text: string; source: string; count?: number }[] =
     { text: "اللهم افتح لي أبواب الخير والتيسير، وسد عني أبواب الشر والتعسير", source: "دعاء التيسير" },
     { text: "اللهم إني أسألك عافية في جسدي، وسكينة في روحي، وبركة في رزقي، وتوفيقاً في أمري", source: "دعاء العافية والسكينة" },
     { text: "اللهم نجني من الغم كما نجيت يونس، واكشف عني الضر كما كشفته عن أيوب", source: "دعاء الاقتداء بالأنبياء" },
-    { text: "اللهم إني مسني الضر وأنت أرحم الراحمين، لا إله إلا أنت سبحانك إني كنت من الظالمين", source: "دعاء كشف الضر" },
+    { text: "اللهم إني مسني الضر وأنت أرحم الراحمين", source: "دعاء كشف الضر" },
     { text: "اللهم لا تكلني إلى حولي وقوتي، وكن لي عوناً ونصيراً ومعيناً في كل خطوة", source: "دعاء طلب العون" },
     { text: "اللهم يسر لي كل عسير، فإن تيسير العسير عليك يسير، وسهل لي أموري برحمتك يا قدير", source: "دعاء تيسير العسير" },
     { text: "اللهم إني أعوذ بك من حزن يضيق به صدري، ومن هم يشغل قلبي عن ذكرك وشكرك", source: "دعاء انشراح الصدر" },
@@ -687,7 +687,7 @@ export const ALL_DUAA: DuaaItem[] = [
             categoryId: 'distress' as const,
             count: d.count || 1
         };
-    }),
+    }).filter((item) => item.id !== 'adia_distress_2' && item.id !== 'adia_distress_8'),
     ...ADHKAR_DUAA.map((d, i) => {
         const id = `adia_adhkar_${i + 1}`;
         return {
@@ -699,5 +699,5 @@ export const ALL_DUAA: DuaaItem[] = [
             categoryId: 'adhkar' as const,
             count: d.count || 1
         };
-    })
+    }).filter((item) => item.id !== 'adia_adhkar_33' && item.id !== 'adia_adhkar_76')
 ];

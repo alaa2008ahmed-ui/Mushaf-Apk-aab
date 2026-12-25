@@ -47,6 +47,14 @@ function cleanCSVCell(cell: string): string {
   return val.replace(/""/g, '"').trim();
 }
 
+function fixArabicSpelling(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/(^|[\s،,.;:!?()«»"'ـ])([وف]?)نرجوا(?=$|[\s،,.;:!?()«»"'ـ])/g, '$1$2نرجو')
+    .replace(/(^|[\s،,.;:!?()«»"'ـ])([وف]?)أرجوا(?=$|[\s،,.;:!?()«»"'ـ])/g, '$1$2أرجو')
+    .replace(/(^|[\s،,.;:!?()«»"'ـ])ارجوا(?=$|[\s،,.;:!?()«»"'ـ])/g, '$1أرجو');
+}
+
 function syncTranslateArabicToEnglish(arMessage: string, customEn?: string): string {
   if (!arMessage) return '';
   
@@ -224,6 +232,9 @@ const FloatingNeonTicker: React.FC<FloatingNeonTickerProps> = ({ layoutMode, isG
             status = cleanCSVCell(dataCells[0].substring(0, firstComma)).toUpperCase();
             messageAr = cleanCSVCell(dataCells[0].substring(firstComma + 1));
           }
+
+          // Correct common Arabic spelling mistakes in ticker text ("نرجوا" -> "نرجو", "ارجوا" -> "أرجو")
+          messageAr = fixArabicSpelling(messageAr);
 
           // Translate Arabic ticker text cleanly without CORS-blocked browser API calls
           const translatedEn = syncTranslateArabicToEnglish(messageAr, messageEn);

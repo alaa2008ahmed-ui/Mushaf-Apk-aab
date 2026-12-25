@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { registerBackInterceptor } from '../hooks/useBackButton';
 import { Check } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
@@ -10,9 +10,17 @@ import { RUQYAH_DATA, RUQYAH_GUIDE_STEPS, RuqyahItem } from '../data/adhkarAndDu
 import { CommunitySpotlightGuide, getGuideSeen } from '../components/Community/CommunitySpotlightGuide';
 import { RUQYAH_PAGE_STEPS } from '../components/Community/communityTourSteps';
 import ZoomModal from '../components/Ruqyah/ZoomModal';
-import { scrollToNextCard } from '../utils/app/cardScrollHelper';
+import {
+  scrollToNextCard,
+  loadLastCardState,
+  saveLastCard,
+  scrollCardIntoViewInstant
+} from '../utils/app/cardScrollHelper';
 import { getToast3DStyles } from '../utils/styles/toast3DStyles';
 import QuranFormattedText, { getThemeQuranAccentColor } from '../components/Common/QuranFormattedText';
+
+const RUQYAH_LAST_CARD_KEY = 'ruqyah_last_read_card_v1';
+const VALID_RUQYAH_TABS = new Set(['all', 'quran', 'sunnah', 'favorites', 'guide']);
 
 function hexToRgba(hex?: string, alpha: number = 1): string {
     if (!hex) return `rgba(46, 125, 94, ${alpha})`;
@@ -45,7 +53,16 @@ const OthersPage: React.FC<OthersPageProps> = ({ onBack, onNavigate, navParams }
   const quranAccentColor = getThemeQuranAccentColor(theme, themeKey);
   const btnTextColor = isBlackTheme ? '#000000' : '#FFFFFF';
       
-  const [activeTab, setActiveTab] = useState<'all' | 'quran' | 'sunnah' | 'favorites' | 'guide'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'quran' | 'sunnah' | 'favorites' | 'guide'>(() => {
+    if (navParams?.highlightId || navParams?.itemId || navParams?.id) {
+      return 'all';
+    }
+    const saved = loadLastCardState(RUQYAH_LAST_CARD_KEY);
+    if (saved.lastTab && VALID_RUQYAH_TABS.has(saved.lastTab) && saved.lastTab !== 'guide') {
+      return saved.lastTab as 'all' | 'quran' | 'sunnah' | 'favorites';
+    }
+    return 'all';
+  });
   const [activeTabMode, setActiveTabMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -58,6 +75,7 @@ const OthersPage: React.FC<OthersPageProps> = ({ onBack, onNavigate, navParams }
 
   const fabRef = useRef<HTMLButtonElement>(null);
   const fabContainerRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     markPageAsSeen('others');
@@ -83,6 +101,40 @@ const OthersPage: React.FC<OthersPageProps> = ({ onBack, onNavigate, navParams }
       }, 150);
     }
   }, [navParams]);
+
+  useLayoutEffect(() => {
+    if (navParams?.highlightId || navParams?.itemId || navParams?.id) return;
+    const container = mainRef.current;
+    if (!container) return;
+
+    if (activeTab === 'guide') {
+      container.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
+    }
+
+    const saved = loadLastCardState(RUQYAH_LAST_CARD_KEY).byTab[activeTab];
+    if (!saved?.cardId) {
+      container.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
+    }
+
+    const restore = () => {
+      const el = document.getElementById(`ruqyah-card-${saved.cardId}`);
+      if (el) {
+        return scrollCardIntoViewInstant(container, el);
+      }
+      return false;
+    };
+
+    const done = restore();
+    const raf1 = requestAnimationFrame(() => { restore(); });
+    const t1 = done ? undefined : setTimeout(restore, 60);
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (t1) clearTimeout(t1);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   // Subscribe to TTS playing changes
   useEffect(() => {
@@ -300,7 +352,7 @@ const OthersPage: React.FC<OthersPageProps> = ({ onBack, onNavigate, navParams }
       </header>
 
       {/* Main Container */}
-      <main className="w-full flex-1 min-h-0 overflow-y-auto px-4 pt-3 app-scroll-safe-fab">
+      <main ref={mainRef} className="w-full flex-1 min-h-0 overflow-y-auto px-4 pt-3 app-scroll-safe-fab">
         {/* Modern Borderless Search and View Mode Control */}
         <div className="mb-6 max-w-3xl mx-auto flex items-center gap-2.5 w-full" dir={isEn ? 'ltr' : 'rtl'}>
           <div className={`app-page-card border-0 relative flex-1 rounded-2xl ${isBlackTheme ? 'bg-[#18181b]' : 'bg-white dark:bg-[#1E293B]'} transition-all focus-within:ring-2 focus-within:ring-opacity-40 flex items-center overflow-visible`}
@@ -359,6 +411,7 @@ const OthersPage: React.FC<OthersPageProps> = ({ onBack, onNavigate, navParams }
                         data-card-item="true"
                         className="app-page-card tasbeeh-pressable border-0 p-5 pb-4 rounded-2xl bg-white dark:bg-[#1E293B] relative transition-all duration-300 overflow-visible group flex flex-col justify-between cursor-pointer" 
                         onClick={(e) => {
+                          saveLastCard(RUQYAH_LAST_CARD_KEY, activeTab, item.id, item.text);
                           const cardEl = e.currentTarget as HTMLElement;
                           setTimeout(() => scrollToNextCard(cardEl), 60);
                         }}

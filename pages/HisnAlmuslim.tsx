@@ -18,8 +18,10 @@ import { getToast3DStyles } from '../utils/styles/toast3DStyles';
 
 import { HISN_ALMUSLIM_CATEGORIES, HISN_ALMUSLIM_DATA } from '../data/adhkarAndDuas/hisnAlmuslimData';
 import { recordSmartInterest } from '../services/smartEngine/smartEngineService';
+import { loadLastCardState } from '../utils/app/cardScrollHelper';
 
 const HISN_STATUS_KEY = 'hisn_almuslim_counts_v1';
+export const HISN_LAST_CARD_KEY = 'hisn_last_read_card_v1';
 
 interface HisnAlmuslimProps {
     onBack: () => void;
@@ -34,7 +36,17 @@ function HisnAlmuslim({ onBack, onNavigate, navParams }: HisnAlmuslimProps) {
     const toast3D = getToast3DStyles(theme, themeKey, isNightMode, homeThemeVariant);
     const isEn = language === 'en';
     const isBlackTheme = tokens.isDeepBlack;
-    const [selectedCategory, setSelectedCategory] = useState<any>(null);
+    const [selectedCategory, setSelectedCategory] = useState<any>(() => {
+        if (navParams?.categoryId || navParams?.itemId || navParams?.highlightId || navParams?.id || navParams?.text) {
+            return null;
+        }
+        const saved = loadLastCardState(HISN_LAST_CARD_KEY);
+        if (!saved.lastTab) return null;
+        if (saved.lastTab === 'favorites') {
+            return { id: 'favorites', title: isEn ? 'Favorites' : 'المفضلة', titleAr: 'المفضلة' };
+        }
+        return HISN_ALMUSLIM_CATEGORIES.find(c => String(c.id) === String(saved.lastTab)) || null;
+    });
     const [zoomedItem, setZoomedItem] = useState<any>(null);
     const [toastMessage, setToastMessage] = useState('');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -47,6 +59,16 @@ function HisnAlmuslim({ onBack, onNavigate, navParams }: HisnAlmuslimProps) {
     const mainRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
+        const hasNavHighlight = Boolean(
+            navParams?.itemIndex !== undefined || navParams?.id || navParams?.itemId || navParams?.text
+        );
+        const hasSavedPosition = Boolean(
+            selectedCategory?.id && loadLastCardState(HISN_LAST_CARD_KEY).byTab[String(selectedCategory.id)]?.cardId !== undefined
+        );
+        if (selectedCategory && (hasNavHighlight || hasSavedPosition)) {
+            return;
+        }
+
         const scrollToTop = () => {
             if (mainRef.current) {
                 try { mainRef.current.scrollTop = 0; } catch {}
@@ -68,6 +90,7 @@ function HisnAlmuslim({ onBack, onNavigate, navParams }: HisnAlmuslimProps) {
             clearTimeout(t1);
             clearTimeout(t2);
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedCategory]);
     
     useEffect(() => {
@@ -342,6 +365,8 @@ function HisnAlmuslim({ onBack, onNavigate, navParams }: HisnAlmuslimProps) {
                             highlightIndex={navParams?.itemIndex}
                             highlightId={navParams?.id || navParams?.itemId}
                             highlightText={navParams?.text}
+                            scrollContainerRef={mainRef}
+                            lastCardStorageKey={HISN_LAST_CARD_KEY}
                         />
                     ) : (
                         <CategoryList 

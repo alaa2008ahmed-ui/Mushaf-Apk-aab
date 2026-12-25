@@ -154,7 +154,6 @@ const EVENING_BASE = [
     { text: "أمسينا على فطرة الإسلام وعلى كلمة الإخلاص وعلى دين نبينا محمد صلى الله عليه وسلم وعلى ملة أبينا إبراهيم حنيفاً مسلماً وما كان من المشركين.", count: 1, source: "من أذكار المساء المأثورة" },
     { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد يحيي ويميت وهو على كل شيء قدير.", count: 10, source: "من أذكار المساء المأثورة" },
     { text: "سبحان الله وبحمده.", count: 100, source: "من أذكار المساء المأثورة" },
-    { text: "اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.", count: 1, source: "من أذكار المساء المأثورة" },
     { text: "أستغفر الله وأتوب إليه.", count: 100, source: "من أذكار المساء المأثورة" },
     { text: "يا حي يا قيوم برحمتك أستغيث.", count: 3, source: "من أذكار المساء المأثورة" },
     { text: "اللهم إنك عفو تحب العفو فاعف عني.", count: 3, source: "من أذكار المساء المأثورة" },
@@ -169,6 +168,17 @@ const EVENING_BASE = [
 ];
 
 
+function normalizeAdhkarText(text: string): string {
+    return text
+        .replace(/[\u064B-\u065F\u0670\u0640\u0610-\u061A\u06D6-\u06ED]/g, '')
+        .replace(/[،,.;:؟!«»()\[\]]/g, ' ')
+        .replace(/[إأآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function buildAdhkarList(baseList: any[], duaaStartIndex: number, targetLength: number) {
     const list = [...baseList];
     const seen = new Set(list.map(item => item.text));
@@ -181,7 +191,14 @@ function buildAdhkarList(baseList: any[], duaaStartIndex: number, targetLength: 
             seen.add(duaa.text);
         }
     }
-    return list;
+
+    const normalizedSeen = new Set<string>();
+    return list.filter(item => {
+        const key = normalizeAdhkarText(item.text || '');
+        if (!key || normalizedSeen.has(key)) return false;
+        normalizedSeen.add(key);
+        return true;
+    });
 }
 
 export const BASE_ADHKAR_MORNING = buildAdhkarList(MORNING_BASE, 0, 110);

@@ -825,16 +825,6 @@ export const HISN_ITEMS_EN: Record<string, HisnItemTranslation> = {
         "text": "O Allah, to You belongs all praise, You are the Light of the heavens and the Earth and all that is within them. To You belongs all praise, You are the Sustainer of the heavens and the Earth and all that is within them. To You belongs all praise. You are Lord of the heavens and the Earth and all that is within them. To You belongs all praise and the kingdom of the heavens and the Earth and all that is within them. To You belongs all praise, You are the King of the heavens and the Earth and to You belongs all praise. You are The Truth, Your promise is true, your Word is true, and the Day in which we will encounter You is true, the Garden of Paradise is true and the Fire is true, and the Prophets are true, Muhammad is true and the Final Hour is true. O Allah, unto You I have submitted, and upon You I have relied, and in You I have believed, and to You I have turned in repentance, and over You I have disputed, and to You I have turned for judgment. So forgive me for what has come to pass of my sins and what will come to pass, and what I have hidden and what I have made public. You are Al-Muqaddim and Al-Mu-akhkhir. None has the right to be worshipped except You, You are my Deity, none has the right to be worshipped except You.)(Meaning of Al-Muqaddim and Al-Mu-akhkhir: Allah puts forward and favours whom He wills from amongst His creation just as He defers and holds back whom He wills in accordance to His wisdom. E.g. Favouring man over the rest of creation, favouring the Prophets over the rest of mankind, favouring Muhammad over all the Prophets and Messengers…etc.",
         "source": "Al-Bukhari with Fath Al-Bari 3/ 3 و 11/ 116 و 13/ 371، 423، 465 and Muslim مختصرًا بنحوه 1/ 532"
     },
-    "hisn_16_6": {
-        "title": "Supplication 7",
-        "text": "How perfect You are O Allah, and I praise You. Blessed be Your name, and lofty is Your position and none has the right to be worshipped except You.",
-        "source": "Narrated by أصحاب السنن الأربعة: Abu Dawud (776) وAt-Tirmidhi (242) وAn-Nasa'i وIbn Majah"
-    },
-    "hisn_16_7": {
-        "title": "Supplication 8",
-        "text": "When evening descends, bring your children indoors for the devils scatter out at this hour. Then after the passing of an hour (i.e. the first hour) of the night, (you may) let them (the children) go. Close your doors while mentioning the Name of Allah, for the devil may not open a closed door. Fasten your waterskins mentioning the Name of Allah. Cover your eating vessels mentioning the Name of Allah even if you just put something over it, and extinguish your lamps. Peace and blessing be upon our Prophet, Muhammad, and upon his family and his Companions, all of them.",
-        "source": "Narrated by Muslim في Sahihه no. (771) من حديث علي بن أبي طالب رضي الله عنه"
-    },
     "hisn_17_0": {
         "title": "Supplication 1",
         "text": "Glory is to my Lord, the Magnificent (Subhana Rabbiyal-Azeem).",
@@ -934,11 +924,6 @@ export const HISN_ITEMS_EN: Record<string, HisnItemTranslation> = {
         "title": "Supplication 2",
         "text": "O Allah, forgive me, have mercy upon me, guide me, enrich me, give me health, grant me sustenance and raise my rank.",
         "source": "Narrated by أصحاب السنن إلا An-Nasa'i وsee Sahih At-Tirmidhi 1/ 90 وSahih Ibn Majah 1/ 148"
-    },
-    "hisn_20_2": {
-        "title": "Supplication 3",
-        "text": "O Allah, forgive me, have mercy upon me, guide me, enrich me, give me health, grant me sustenance and raise my rank.",
-        "source": "Narrated by Abu Dawud no. (850) وAt-Tirmidhi no. (284) وIbn Majah and authenticated by Al-Albani"
     },
     "hisn_21_0": {
         "title": "Supplication 1",
@@ -1187,31 +1172,26 @@ export const HISN_ITEMS_EN: Record<string, HisnItemTranslation> = {
     },
     "hisn_27_18": {
         "title": "Supplication 19",
-        "text": "‘We have reached the morning and at this very time unto Allaah, belongs all sovereignty , and all praise is for Allaah. None has the right to be worshipped except Allaah, alone, without any partner, to Him belong all sovereignty and praise and He is over all things omnipotent. My Lord, I ask You for the good of this day and the good of what follows it and I take refuge in You from the evil of this day and the evil of what follows it . My Lord, I take refuge in You from laziness and senility. My Lord, I take refuge in You from torment in the Fire and punishment in the grave.’",
-        "source": "عَشرَ مَرَّاتٍ:\r\n An-Nasa'i في عمل اليوم والليلة no. 24 وsee :Sahih الترغيب والترهيب 1/ 272، وتحفة الأخيار لابن باز ص 44 وsee فضلها في ص 146، حديث رقم 255\r\n\r\nأو مرة واحدة عند الكسل\r\nAbu Dawud 4/ 319 وIbn Majah وAhmad 4/ 60 وsee :Sahih الترغيب والترهيب 1/ 270، Sahih Abu Dawud 3/ 957، وSahih Ibn Majah 2/ 331 وزاد المعاد 2/ 377"
+        "text": "None has the right to be worshipped except Allah, alone, without any partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent.",
+        "source": "10 times (or once when feeling lazy): An-Nasa'i (Amal al-Yawm wal-Laylah no. 24), Abu Dawud 4/319, Ibn Majah, Ahmad 4/60.\n\n100 times in a day: Whoever says it one hundred times in a day will have a reward equivalent to freeing ten slaves, one hundred good deeds will be written for him, one hundred bad deeds will be erased, and it will be a shield for him from Satan that day until evening. Al-Bukhari 4/95 and Muslim 4/2071."
     },
     "hisn_27_19": {
         "title": "Supplication 20",
-        "text": "‘We have reached the morning and at this very time unto Allaah, belongs all sovereignty , and all praise is for Allaah. None has the right to be worshipped except Allaah, alone, without any partner, to Him belong all sovereignty and praise and He is over all things omnipotent. My Lord, I ask You for the good of this day and the good of what follows it and I take refuge in You from the evil of this day and the evil of what follows it . My Lord, I take refuge in You from laziness and senility. My Lord, I take refuge in You from torment in the Fire and punishment in the grave.’",
-        "source": "من قالها مائة مرة في يوم كانت له عدل عشر رقاب، وكتب له مائة Hasanة، ومحيت عنه مائة سيئة، وكانت حرزًا من الشيطان يومه ذلك حتى يمسي، ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك. Al-Bukhari 4/ 95، and Muslim 4/ 2071"
-    },
-    "hisn_27_20": {
-        "title": "Supplication 21",
         "text": "How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.)(three times",
         "source": "Muslim 4/ 2090"
     },
-    "hisn_27_21": {
-        "title": "Supplication 22",
+    "hisn_27_20": {
+        "title": "Supplication 21",
         "text": "O Allah, I ask You for knowledge which is beneficial and sustenance which is good, and deeds which are acceptable.",
         "source": "Narrated by ابن السني في عمل اليوم والليلة no. 54 وIbn Majah no. 925 وHasan إسناده عبد القادر وشعيب الأرناؤوط في تحقيق زاد المعاد 2/ 375"
     },
-    "hisn_27_22": {
-        "title": "Supplication 23",
+    "hisn_27_21": {
+        "title": "Supplication 22",
         "text": "I seek Allah's forgiveness and turn to Him in repentance (Astaghfirullaha wa atubu ilayh). [100 times]",
         "source": "Al-Bukhari with Fath Al-Bari"
     },
-    "hisn_27_23": {
-        "title": "Supplication 24",
+    "hisn_27_22": {
+        "title": "Supplication 23",
         "text": "‘O Allaah, send prayers and peace upon our Prophet Muhammad.’ [ten times",
         "source": "من صلى علي حين يُصبح عشرًا، وحين يُمسي عشرًا أدركتهُ شفاعتي يوم القيامة\r\nNarrated by At-Tabarani بإسنادين أحدهما جيد، see: الZawaid 10/ 120 وSahih الترغيب والترهيب 1/ 273"
     },

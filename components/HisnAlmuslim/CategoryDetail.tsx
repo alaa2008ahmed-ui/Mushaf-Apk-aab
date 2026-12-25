@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { HISN_ALMUSLIM_DATA, HISN_ALMUSLIM_CATEGORIES } from '../../data/adhkarAndDuas/hisnAlmuslimData';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -6,7 +6,12 @@ import { shareAsImage } from '../../utils/share/shareAsImage';
 import { playTTS, stopTTS, subscribeTTS } from '../../utils/audio/ttsEngine';
 import { HISN_ITEMS_EN, HISN_CATEGORIES_EN, HisnItemTranslation } from '../../data/adhkarAndDuas/hisnAlmuslimTranslationsEn';
 import { getModernFlatTokens, hexToRgba } from '../../utils/styles/flatDesignTokens';
-import { scrollToNextCard } from '../../utils/app/cardScrollHelper';
+import {
+    scrollToNextCard,
+    loadLastCardState,
+    saveLastCard,
+    scrollCardIntoViewInstant
+} from '../../utils/app/cardScrollHelper';
 import QuranFormattedText, { getThemeQuranAccentColor } from '../Common/QuranFormattedText';
 
 interface CategoryDetailProps {
@@ -19,6 +24,8 @@ interface CategoryDetailProps {
     highlightIndex?: number;
     highlightId?: string;
     highlightText?: string;
+    scrollContainerRef?: React.RefObject<HTMLElement | null>;
+    lastCardStorageKey?: string;
 }
 
 interface HisnItemCardProps {
@@ -29,6 +36,7 @@ interface HisnItemCardProps {
     initialCount: number;
     isFinished: boolean;
     onDecrement: () => void;
+    onSelect?: () => void;
     onReset: () => void;
     onZoom: (item: any) => void;
     setToastMessage: (msg: string) => void;
@@ -55,6 +63,7 @@ const HisnItemCard: React.FC<HisnItemCardProps> = ({
     initialCount, 
     isFinished, 
     onDecrement, 
+    onSelect,
     onReset, 
     onZoom, 
     setToastMessage 
@@ -161,6 +170,7 @@ const HisnItemCard: React.FC<HisnItemCardProps> = ({
             data-card-item="true"
             className={`app-page-card tasbeeh-pressable border-0 p-5 pb-4 rounded-2xl bg-white dark:bg-[#1E293B] relative overflow-visible group mb-4 transition-all duration-300 ${isFinished ? 'opacity-65 cursor-pointer' : 'cursor-pointer'}`}
             onClick={(e) => {
+                onSelect?.();
                 if (!isFinished) {
                     onDecrement();
                     if (currentCount <= 1) {
@@ -311,12 +321,14 @@ const CategoryDetail: React.FC<CategoryDetailProps> = ({
     onReset,
     highlightIndex,
     highlightId,
-    highlightText
+    highlightText,
+    scrollContainerRef,
+    lastCardStorageKey = 'hisn_last_read_card_v1'
 }) => {
     const { language } = useLanguage();
     const isEn = language === 'en';
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (highlightIndex !== undefined || highlightId || highlightText) {
             const timer = setTimeout(() => {
                 let targetEl: HTMLElement | null = null;
@@ -345,29 +357,63 @@ const CategoryDetail: React.FC<CategoryDetailProps> = ({
                 }
             }, 200);
             return () => clearTimeout(timer);
-        } else {
-            const resetScroll = () => {
-                try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch {}
-                try { document.documentElement.scrollTop = 0; } catch {}
-                try { document.body.scrollTop = 0; } catch {}
-                const mainEl = document.querySelector('main');
-                if (mainEl) {
-                    try { mainEl.scrollTop = 0; } catch {}
-                    try { mainEl.scrollTo({ top: 0, behavior: 'instant' }); } catch {}
+        }
+
+        const catId = selectedCategory?.id ? String(selectedCategory.id) : '';
+        const saved = catId ? loadLastCardState(lastCardStorageKey).byTab[catId] : undefined;
+
+        if (saved?.cardId !== undefined && saved?.cardId !== '') {
+            const restore = () => {
+                const container = scrollContainerRef?.current || (document.querySelector('main') as HTMLElement | null);
+                if (!container) return false;
+                let targetEl = document.getElementById(`hisn-card-${catId}-${saved.cardId}`);
+                if (!targetEl && saved.text) {
+                    const prefix = saved.text.trim().slice(0, 30);
+                    const cards = container.querySelectorAll('[data-card-item="true"]');
+                    for (const card of Array.from(cards)) {
+                        if (card.textContent?.includes(prefix)) {
+                            targetEl = card as HTMLElement;
+                            break;
+                        }
+                    }
                 }
-                const scrollables = document.querySelectorAll('.overflow-y-auto, [class*="overflow-y-auto"]');
-                scrollables.forEach(el => {
-                    try { el.scrollTop = 0; } catch {}
-                });
+                if (targetEl) {
+                    return scrollCardIntoViewInstant(container, targetEl);
+                }
+                return false;
             };
-            resetScroll();
-            const t1 = setTimeout(resetScroll, 20);
-            const t2 = setTimeout(resetScroll, 100);
+
+            const done = restore();
+            const raf1 = requestAnimationFrame(() => { restore(); });
+            const t1 = done ? undefined : setTimeout(restore, 60);
             return () => {
-                clearTimeout(t1);
-                clearTimeout(t2);
+                cancelAnimationFrame(raf1);
+                if (t1) clearTimeout(t1);
             };
         }
+
+        const resetScroll = () => {
+            try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch {}
+            try { document.documentElement.scrollTop = 0; } catch {}
+            try { document.body.scrollTop = 0; } catch {}
+            const mainEl = scrollContainerRef?.current || document.querySelector('main');
+            if (mainEl) {
+                try { mainEl.scrollTop = 0; } catch {}
+                try { mainEl.scrollTo({ top: 0, behavior: 'instant' }); } catch {}
+            }
+            const scrollables = document.querySelectorAll('.overflow-y-auto, [class*="overflow-y-auto"]');
+            scrollables.forEach(el => {
+                try { el.scrollTop = 0; } catch {}
+            });
+        };
+        resetScroll();
+        const t1 = setTimeout(resetScroll, 20);
+        const t2 = setTimeout(resetScroll, 100);
+        return () => {
+            clearTimeout(t1);
+            clearTimeout(t2);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedCategory?.id, highlightIndex, highlightId, highlightText]);
 
     if (!selectedCategory) return null;
@@ -414,6 +460,7 @@ const CategoryDetail: React.FC<CategoryDetailProps> = ({
                         initialCount={initialCount}
                         currentCount={currentCount}
                         isFinished={isFinished}
+                        onSelect={() => saveLastCard(lastCardStorageKey, selectedCategory.id, index, item.text)}
                         onDecrement={() => onDecrement(itemKey, currentCount)}
                         onReset={() => onReset(itemKey, initialCount)}
                         onZoom={onZoom} 

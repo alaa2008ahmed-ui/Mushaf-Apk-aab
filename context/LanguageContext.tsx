@@ -22,7 +22,7 @@ export const ISLAMIC_TRANSLATIONS: Translations = {
     en: 'Mushaf Ahmed & Laila'
   },
   'app.subtitle': {
-    ar: 'نرجوا الدعاء لهم بالرحمة والمغفرة',
+    ar: 'نرجو الدعاء لهم بالرحمة والمغفرة',
     en: 'Kindly pray for their mercy & forgiveness'
   },
   'app.version': {

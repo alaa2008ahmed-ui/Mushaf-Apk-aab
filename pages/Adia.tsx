@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { ALL_DUAA, DUAA_CATEGORIES, DuaaItem } from '../data/adhkarAndDuas/adiaData';
 import { getRepetitionText } from '../data/adhkarAndDuas/adiaTranslationsEn';
@@ -9,7 +9,12 @@ import { useHabitTracker } from '../hooks/useHabitTracker';
 import { useLanguage } from '../context/LanguageContext';
 import { Check } from 'lucide-react';
 import ZoomModal from '../components/Adia/ZoomModal';
-import { scrollToNextCard } from '../utils/app/cardScrollHelper';
+import {
+    scrollToNextCard,
+    loadLastCardState,
+    saveLastCard,
+    scrollCardIntoViewInstant
+} from '../utils/app/cardScrollHelper';
 import { CommunitySpotlightGuide, getGuideSeen } from '../components/Community/CommunitySpotlightGuide';
 import { ADIA_PAGE_STEPS } from '../components/Community/communityTourSteps';
 import { markPageAsSeen } from '../utils/app/badgeManager';
@@ -23,6 +28,8 @@ import {
 } from '../services/smartEngine/smartEngineService';
 
 const ADIA_STATUS_KEY = 'adia_status_v1';
+const ADIA_LAST_CARD_KEY = 'adia_last_read_card_v1';
+const VALID_ADIA_CATEGORIES = new Set(['all', 'favorites', 'smart', ...DUAA_CATEGORIES.map(c => c.id)]);
 const toArabicNumerals = (num: number) => String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 function hexToRgba(hex?: string, alpha: number = 1): string {
@@ -57,8 +64,17 @@ function Adia({ onBack, onNavigate, navParams }: AdiaProps) {
     const quranAccentColor = getThemeQuranAccentColor(theme, themeKey);
     const btnTextColor = isBlackTheme ? '#000000' : '#FFFFFF';
 
+    const hasNavTarget = Boolean(navParams?.categoryId || navParams?.id || navParams?.highlightId);
+
+    const savedAdiaState = React.useMemo(() => {
+        if (hasNavTarget) return null;
+        const st = loadLastCardState(ADIA_LAST_CARD_KEY);
+        return st.lastTab && VALID_ADIA_CATEGORIES.has(st.lastTab) ? st : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const smartAdiaInit = React.useMemo(() => {
-        if (navParams?.categoryId || navParams?.id || navParams?.highlightId) {
+        if (hasNavTarget || savedAdiaState) {
             return null;
         }
         const res = resolveSmartAdiaInitialState();
@@ -67,7 +83,7 @@ function Adia({ onBack, onNavigate, navParams }: AdiaProps) {
     }, []);
 
     const [zoomedDuaa, setZoomedDuaa] = useState<DuaaItem | null>(null);
-    const [activeCategory, setActiveCategory] = useState(() => smartAdiaInit?.initialCategory || 'all');
+    const [activeCategory, setActiveCategory] = useState(() => savedAdiaState?.lastTab || smartAdiaInit?.initialCategory || 'all');
     const [smartBannerVisible, setSmartBannerVisible] = useState<boolean>(() => Boolean(smartAdiaInit?.shouldAutoOpen));
     const [favorites, setFavorites] = useState<string[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -158,10 +174,33 @@ function Adia({ onBack, onNavigate, navParams }: AdiaProps) {
         });
     };
 
-    useEffect(() => {
-        if (mainRef.current) {
-            mainRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    useLayoutEffect(() => {
+        if (navParams?.id || navParams?.highlightId) return;
+        const container = mainRef.current;
+        if (!container) return;
+
+        const saved = loadLastCardState(ADIA_LAST_CARD_KEY).byTab[activeCategory];
+        if (!saved?.cardId) {
+            container.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+            return;
         }
+
+        const restore = () => {
+            const el = document.getElementById(`adia-card-${saved.cardId}`);
+            if (el) {
+                return scrollCardIntoViewInstant(container, el);
+            }
+            return false;
+        };
+
+        const done = restore();
+        const raf1 = requestAnimationFrame(() => { restore(); });
+        const t1 = done ? undefined : setTimeout(restore, 60);
+        return () => {
+            cancelAnimationFrame(raf1);
+            if (t1) clearTimeout(t1);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeCategory]);
 
     useEffect(() => {
@@ -484,6 +523,7 @@ function Adia({ onBack, onNavigate, navParams }: AdiaProps) {
                                         isFinished ? 'opacity-65 cursor-pointer' : 'cursor-pointer'
                                     }`} 
                                     onClick={(e) => {
+                                        saveLastCard(ADIA_LAST_CARD_KEY, activeCategory, duaa.id, duaa.text);
                                         handleDecrement(duaa.id, currentCount);
                                         if (currentCount <= 1) {
                                             const cardEl = e.currentTarget as HTMLElement;

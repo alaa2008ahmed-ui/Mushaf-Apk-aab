@@ -1385,7 +1385,7 @@ function MainMenu({ onNavigate, navParams }: { onNavigate: (pageId: string, para
                   WebkitFontSmoothing: 'antialiased'
                 }}
               >
-                {t('app.subtitle', 'نرجوا الدعاء لهم بالرحمة والمغفرة')}
+                {t('app.subtitle', 'نرجو الدعاء لهم بالرحمة والمغفرة')}
               </p>
 
               {/* الشريط الإعلاني المتحرك إذا تم تفعيله */}

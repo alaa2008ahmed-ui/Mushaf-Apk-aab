@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BASE_ADHKAR_MORNING, BASE_ADHKAR_EVENING } from '../data/adhkarAndDuas/adkarSabahMasaaData';
 import { getAdhkarTranslation } from '../data/adhkarAndDuas/adkarTranslationsEn';
 import { registerBackInterceptor } from '../hooks/useBackButton';
@@ -13,8 +13,10 @@ import { CommunitySpotlightGuide, getGuideSeen } from '../components/Community/C
 import { ADKAR_PAGE_STEPS } from '../components/Community/communityTourSteps';
 import { markPageAsSeen } from '../utils/app/badgeManager';
 import { getToast3DStyles } from '../utils/styles/toast3DStyles';
+import { loadLastCardState, saveLastCard, scrollCardIntoViewInstant } from '../utils/app/cardScrollHelper';
 
 const ADHKAR_STATUS_KEY = 'sabah_masaa_status_v1';
+const ADHKAR_LAST_CARD_KEY = 'adkar_last_read_card_v1';
 
 function hexToRgba(hex?: string, alpha: number = 1): string {
     if (!hex) return `rgba(46, 125, 94, ${alpha})`;
@@ -56,6 +58,12 @@ function AdkarSabahMasaa({ onBack, onNavigate, navParams }: AdkarSabahMasaaProps
                 return pref;
             }
         } catch {}
+        if (navParams?.id === undefined && navParams?.highlightId === undefined) {
+            const saved = loadLastCardState(ADHKAR_LAST_CARD_KEY);
+            if (saved.lastTab === 'morning' || saved.lastTab === 'evening' || saved.lastTab === 'favorites') {
+                return saved.lastTab;
+            }
+        }
         const hour = new Date().getHours();
         return (hour >= 3 && hour < 15) ? 'morning' : 'evening';
     });
@@ -166,10 +174,33 @@ function AdkarSabahMasaa({ onBack, onNavigate, navParams }: AdkarSabahMasaaProps
         return unregister;
     }, [zoomedDhikr, isMenuOpen]);
 
-    useEffect(() => {
-        if (mainRef.current) {
-            mainRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    useLayoutEffect(() => {
+        if (navParams?.id !== undefined || navParams?.highlightId !== undefined) return;
+        const container = mainRef.current;
+        if (!container) return;
+
+        const saved = loadLastCardState(ADHKAR_LAST_CARD_KEY).byTab[adhkarTab];
+        if (!saved?.cardId) {
+            container.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+            return;
         }
+
+        const restore = () => {
+            const el = document.getElementById(`dhikr-card-${saved.cardId}`);
+            if (el) {
+                return scrollCardIntoViewInstant(container, el);
+            }
+            return false;
+        };
+
+        const done = restore();
+        const raf1 = requestAnimationFrame(() => { restore(); });
+        const t1 = done ? undefined : setTimeout(restore, 60);
+        return () => {
+            cancelAnimationFrame(raf1);
+            if (t1) clearTimeout(t1);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [adhkarTab]);
 
     const handleDecrement = (globalIndex: number) => {
@@ -341,6 +372,7 @@ function AdkarSabahMasaa({ onBack, onNavigate, navParams }: AdkarSabahMasaaProps
                                         dhikr={dhikr}
                                         currentCount={currentCount}
                                         isFinished={isFinished}
+                                        onSelect={() => saveLastCard(ADHKAR_LAST_CARD_KEY, adhkarTab, dhikr.id ?? dhikr.globalIndex, dhikr.text)}
                                         onDecrement={() => !isFinished && handleDecrement(dhikr.globalIndex)}
                                         onReset={() => handleReset(dhikr.globalIndex, dhikr.count)}
                                         onZoom={() => openZoomModal(dhikr)}

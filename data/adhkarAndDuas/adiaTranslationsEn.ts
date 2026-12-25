@@ -1904,7 +1904,7 @@ export const ADIA_EN_MAP: Record<string, { text: string; source: string }> = {
     "source": "Dua Following the Prophets' Example"
   },
   "adia_distress_96": {
-    "text": "O Allah, adversity has touched me and You are the Most Merciful of the merciful; there is no deity except You, exalted are You, indeed I have been of the wrongdoers.",
+    "text": "O Allah, adversity has touched me and You are the Most Merciful of the merciful.",
     "source": "Dua for Removing Harm"
   },
   "adia_distress_97": {

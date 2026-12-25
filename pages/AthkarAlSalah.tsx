@@ -426,10 +426,19 @@ function AthkarAlSalah({ onBack, onNavigate, navParams }: AthkarAlSalahProps) {
                 }
             });
             
-            // Add 10x Tahleel before tasbeeh
-            const tasbeehIndex = currentAthkarData.findIndex(z => z.id === 'tasbeeh');
-            if (tasbeehIndex !== -1) {
-                currentAthkarData.splice(tasbeehIndex, 0, specialZikr);
+            // Consolidate 10x Tahleel (with يُحْيِي وَيُمِيتُ) into the khatima card to avoid duplicate Tahleel cards
+            const khatimaIndex = currentAthkarData.findIndex(z => z.id === 'khatima');
+            if (khatimaIndex !== -1) {
+                currentAthkarData[khatimaIndex] = {
+                    ...currentAthkarData[khatimaIndex],
+                    title: "التهليل • تمام المائة",
+                    titleEn: "Tawheed • Completion of 100",
+                    text: specialZikr.text,
+                    textEn: specialZikr.textEn,
+                    count: 10,
+                    note: "تمام المائة • 10 مرات",
+                    noteEn: "Completion of 100 • 10 times"
+                };
             }
         }
         

@@ -20,6 +20,7 @@ interface DhikrCardProps {
     currentCount: number;
     isFinished: boolean;
     onDecrement: () => void;
+    onSelect?: () => void;
     onReset?: () => void;
     onZoom: () => void;
     setToastMessage?: (msg: string) => void;
@@ -46,6 +47,7 @@ const DhikrCard: React.FC<DhikrCardProps> = ({
     currentCount, 
     isFinished, 
     onDecrement, 
+    onSelect,
     onReset,
     onZoom, 
     setToastMessage 
@@ -155,6 +157,7 @@ const DhikrCard: React.FC<DhikrCardProps> = ({
                 isFinished ? 'opacity-65 cursor-pointer' : 'cursor-pointer'
             }`} 
             onClick={(e) => {
+                onSelect?.();
                 onDecrement();
                 if (currentCount <= 1 || isFinished) {
                     const cardEl = e.currentTarget as HTMLElement;
