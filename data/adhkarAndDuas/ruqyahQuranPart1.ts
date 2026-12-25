@@ -694,12 +694,22 @@ export const RUQYAH_QURAN_PART1: RuqyahItem[] = [
   {
     "id": "rq_quran_70",
     "type": "quran",
-    "title": "سورة النصر وسورة الكوثر (النصر والخير وقطع دابر المؤذين)",
-    "titleEn": "Surah Al-Kawthar & Surah An-Nasr (Abundant Good & Victory)",
-    "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nإِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ (١) فَصَلِّ لِرَبِّكَ وَانْحَرْ (٢) إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ (٣)\n\n•\n\nبِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nإِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ (١) وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا (٢) فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا (٣)",
-    "textEn": "In the name of Allah, the Entirely Merciful, the Especially Merciful. Indeed, We have granted you, [O Muhammad], al-Kawthar (abundance). So pray to your Lord and offer sacrifice. Indeed, your enemy is the one cut off. • In the name of Allah, the Entirely Merciful, the Especially Merciful. When the victory of Allah has come and the conquest, and you see the people entering into the religion of Allah in multitudes, then exalt [Him] with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of repentance.",
-    "source": "سورة الكوثر وسورة النصر",
-    "sourceEn": "Surah Al-Kawthar & Surah An-Nasr"
+    "title": "سورة الكوثر (الخير الكثير وقطع دابر المؤذين)",
+    "titleEn": "Surah Al-Kawthar (Abundant Good)",
+    "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nإِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ (١) فَصَلِّ لِرَبِّكَ وَانْحَرْ (٢) إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ (٣)",
+    "textEn": "In the name of Allah, the Entirely Merciful, the Especially Merciful. Indeed, We have granted you, [O Muhammad], al-Kawthar (abundance). (1) So pray to your Lord and offer sacrifice. (2) Indeed, your enemy is the one cut off. (3)",
+    "source": "سورة الكوثر: الآيات ١ - ٣",
+    "sourceEn": "Surah Al-Kawthar: Verses 1-3"
+  },
+  {
+    "id": "rq_quran_70b",
+    "type": "quran",
+    "title": "سورة النصر (النصر والفتح وطلب المغفرة)",
+    "titleEn": "Surah An-Nasr (Victory & Forgiveness)",
+    "text": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nإِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ (١) وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا (٢) فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا (٣)",
+    "textEn": "In the name of Allah, the Entirely Merciful, the Especially Merciful. When the victory of Allah has come and the conquest, (1) And you see the people entering into the religion of Allah in multitudes, (2) Then exalt [Him] with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of repentance. (3)",
+    "source": "سورة النصر: الآيات ١ - ٣",
+    "sourceEn": "Surah An-Nasr: Verses 1-3"
   },
   {
     "id": "rq_quran_71",

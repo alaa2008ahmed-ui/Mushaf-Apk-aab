@@ -448,7 +448,7 @@ export const ADIA_EN_MAP: Record<string, { text: string; source: string }> = {
     "source": "Sahih Muslim"
   },
   "adia_sunnah_2": {
-    "text": "O Allah, rectify for me my religion which is the safeguard of my affairs, rectify for me my worldly life in which is my livelihood, and rectify for me my Hereafter to which is my return.",
+    "text": "O Allah, rectify for me my religion which is the safeguard of my affairs, rectify for me my worldly life in which is my livelihood, rectify for me my Hereafter to which is my return, make life an increase for me in every good, and make death a relief for me from every evil.",
     "source": "Sahih Muslim"
   },
   "adia_sunnah_3": {

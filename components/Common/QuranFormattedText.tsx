@@ -59,7 +59,7 @@ export function extractSurahName(
     const combined = `${title || ''} ${source || ''} ${text || ''}`;
 
     if (isEn) {
-        if (/Ayat Al-Kursi/i.test(combined) || /Allah\s*[-–!]\s*there is no deity except Him.*Ever-Living/i.test(text)) {
+        if (/Ayat Al-Kursi/i.test(combined) || /Neither drowsiness overtakes Him nor sleep/i.test(text)) {
             return 'Surah Al-Baqarah • Ayat Al-Kursi';
         }
         const titleSurah = (title || '').match(/\b(Surah\s+[^,:()\/\n•]+?)(?:\s*\(|$)/i);
@@ -73,7 +73,7 @@ export function extractSurahName(
         return '';
     }
 
-    if (/آية الكرسي/.test(combined) || /اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ/.test(text)) {
+    if (/آية الكرسي/.test(combined) || /لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ/.test(text)) {
         return 'سورة البقرة • آية الكرسي';
     }
 

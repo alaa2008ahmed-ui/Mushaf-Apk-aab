@@ -552,7 +552,7 @@ export const HomeShareCard: React.FC<HomeShareCardProps> = ({
           <p className="text-xs font-bold text-amber-900 font-cairo">
             {isEn ? 'Alaa Ahmed Elmorshedy' : 'علاء أحمد المرشدى'}
           </p>
-          <p className="gold-accent-text text-[11px] font-mono font-bold text-amber-800/80 dir-ltr">
+          <p dir="ltr" className="gold-accent-text text-[11px] font-mono font-bold text-amber-800/80 [unicode-bidi:isolate]">
             +966 59 216 6023
           </p>
         </div>

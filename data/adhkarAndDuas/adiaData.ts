@@ -133,7 +133,7 @@ const QURAN_DUAA: { text: string; source: string; count?: number }[] = [
 // 2. أدعية من السنة النبوية (150 دعاء)
 const SUNNAH_DUAA: { text: string; source: string; count?: number }[] = [
     { text: "اللهم إني أسألك الهدى والتقى والعفاف والغنى", source: "صحيح مسلم" },
-    { text: "اللهم أصلح لي ديني الذي هو عصمة أمري، وأصلح لي دنياي التي فيها معاشي، وأصلح لي آخرتي التي فيها معادي", source: "صحيح مسلم" },
+    { text: "اللهم أصلح لي ديني الذي هو عصمة أمري، وأصلح لي دنياي التي فيها معاشي، وأصلح لي آخرتي التي فيها معادي، واجعل الحياة زيادة لي في كل خير، واجعل الموت راحة لي من كل شر", source: "صحيح مسلم" },
     { text: "يا مقلب القلوب ثبت قلبي على دينك", source: "جامع الترمذي" },
     { text: "اللهم إنك عفو كريم تحب العفو فاعف عني", source: "جامع الترمذي" },
     { text: "اللهم اكفني بحلالك عن حرامك، وأغنني بفضلك عمن سواك", source: "جامع الترمذي" },
@@ -663,7 +663,7 @@ export const ALL_DUAA: DuaaItem[] = [
             categoryId: 'sunnah' as const,
             count: d.count || 1
         };
-    }),
+    }).filter((item) => item.id !== 'adia_sunnah_98'),
     ...JAMIA_DUAA.map((d, i) => {
         const id = `adia_jamia_${i + 1}`;
         return {

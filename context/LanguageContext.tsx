@@ -4,6 +4,7 @@ import { syncDailyWirdNotifications } from '../services/dailyWirdNotificationSer
 import { setupNotifications } from '../utils/notifications/notifications';
 import { setNativeAppLanguage } from '../utils/notifications/silentMode';
 import { isTourPreviewMode, getTourPreviewInitParams } from '../utils/app/tourPreviewMode';
+import { ISLAMIC_EVENTS_TRANSLATED } from '../utils/app/calendarTranslations';
 
 export type Language = 'ar' | 'en';
 
@@ -1228,7 +1229,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const translateEventName = (eventName: string): string => {
     if (!eventName) return '';
     if (language === 'ar') return eventName;
-    return ISLAMIC_EVENTS_EN[eventName] || eventName;
+    return ISLAMIC_EVENTS_EN[eventName] || ISLAMIC_EVENTS_TRANSLATED[eventName]?.enName || eventName;
   };
 
   const translateHijriMonth = (monthIndex: number): string => {
